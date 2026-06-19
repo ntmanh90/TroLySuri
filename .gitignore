@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+suri-web/backend/venv/
+.env
+
+# Node / frontend build
+node_modules/
+suri-web/frontend/dist/
+
+# Local tooling / runtime artifacts
+.playwright-mcp/
+.claude/settings.local.json
+
+# Runtime state (per-day child progress — not source)
+suri-web/backend/data/progress.json
