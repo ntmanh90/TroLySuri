@@ -1,0 +1,81 @@
+{
+  "session_greeting": {
+    "morning": [
+      "Chào buổi sáng {ten}! Sáng nay mình học {mon} bài số {so_bai}, nghỉ một chút rồi làm bài tập trong vở, rồi học Kỹ năng. Học xong con được chơi {phut} phút nhé!",
+      "{ten} ơi, buổi sáng vui vẻ! Hôm nay mình bắt đầu với {mon} bài {so_bai} nha. Cố lên nào!"
+    ],
+    "afternoon": [
+      "Chào buổi chiều {ten}! Mình cùng học Tiếng Việt bài số {so_bai} nhé.",
+      "{ten} ơi, đến giờ học buổi chiều rồi. Mình học Tiếng Việt bài {so_bai} nào!"
+    ],
+    "evening": [
+      "Chào buổi tối {ten}! Mình học Tiếng Anh bài {so_bai}, xong được chơi {phut} phút rồi đọc sách nhé.",
+      "{ten} ơi, buổi tối mình học Tiếng Anh bài {so_bai} thôi nào!"
+    ]
+  },
+  "lesson_intro": [
+    "Mình cùng học {mon} nào. Sẵn sàng thì bấm nút Bắt đầu nhé!",
+    "Bài {mon} hôm nay đây. Khi nào sẵn sàng con bấm Bắt đầu nha."
+  ],
+  "lesson_start": [
+    "Tuyệt! Bắt đầu thôi nào!",
+    "Mình xem nào, chú ý nghe nhé!"
+  ],
+  "lesson_done": [
+    "Hoan hô! Con xem xong bài {mon} rồi, giỏi lắm!",
+    "Quá giỏi {ten}! Xong bài {mon} rồi đó."
+  ],
+  "lesson_resume": [
+    "Mình xem tiếp bài {mon} từ chỗ nãy nhé {ten}!",
+    "{ten} ơi, mình quay lại xem tiếp bài {mon} nào!"
+  ],
+  "lesson_incomplete": [
+    "Con xem chưa hết bài rồi. Mình cùng xem lại cho hết nhé!",
+    "{ten} ơi, phải xem hết bài mới được nha. Mình xem lại nào!"
+  ],
+  "break_intro": [
+    "Con xem xong bài rồi, mình nghỉ một chút cho khỏe nhé {ten}!",
+    "{ten} ơi, giờ nghỉ tới rồi. Con uống nước, vươn vai chút rồi mình làm bài tập nha!",
+    "Giỏi lắm {ten}! Nghỉ ngơi tí xíu rồi mình học tiếp nhé."
+  ],
+  "homework_reminder": [
+    "Con xem xong bài rồi, giờ lấy vở làm bài tập nhé. Làm xong bấm nút Đã hoàn thành.",
+    "Bây giờ con mở vở làm bài tập đi nào. Xong rồi thì bấm Đã hoàn thành nhé."
+  ],
+  "homework_ready": [
+    "Nếu con làm xong rồi thì bấm Đã hoàn thành để mình học tiếp nha.",
+    "Con làm xong bài tập chưa? Xong thì bấm nút Đã hoàn thành nhé."
+  ],
+  "homework_ask": [
+    "Đủ giờ rồi đó. Con đã làm xong bài tập chưa nào?",
+    "Hết giờ làm bài rồi. Con đã làm xong chưa?"
+  ],
+  "homework_not_yet": [
+    "Chưa xong hả? Con làm cho xong rồi mình chơi nhé!",
+    "Con làm nốt bài tập đi, xong rồi mới được chơi nha."
+  ],
+  "entertainment_unlock": [
+    "Quá giỏi! Con được chơi {phut} phút. Chọn video con thích đi!",
+    "Tuyệt vời {ten}! Giờ chơi {phut} phút bắt đầu. Chọn gì con thích nào!"
+  ],
+  "entertainment_warn": [
+    "Còn 5 phút thôi nhé {ten}.",
+    "Sắp hết giờ chơi rồi đó {ten}, còn 5 phút nha."
+  ],
+  "entertainment_end": [
+    "Hết giờ chơi rồi. Mình nghỉ nhé!",
+    "Hết giờ chơi rồi nhé {ten}."
+  ],
+  "reading_intro": [
+    "Giờ đọc sách 15 phút nào {ten}.",
+    "Mình cùng đọc sách 15 phút nhé {ten}!"
+  ],
+  "session_end": [
+    "Hôm nay con học rất ngoan! Hẹn buổi sau nhé!",
+    "Giỏi quá {ten}! Mình gặp lại ở buổi học sau nha."
+  ],
+  "idle_nudge": [
+    "{ten} ơi, mình xem tiếp bài nhé!",
+    "{ten} ơi, mình quay lại học nào!"
+  ]
+}

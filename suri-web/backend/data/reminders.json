@@ -1,0 +1,76 @@
+{
+  "sessions": {
+    "morning": {
+      "enabled": true,
+      "audience": "both",
+      "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ],
+      "study_at": "08:30",
+      "duration_minutes": 90,
+      "prepare_before_minutes": 15,
+      "repeat_every_minutes": 5,
+      "snooze_minutes": 10,
+      "max_reminders": 3,
+      "scripts": {
+        "prepare": "Sắp đến giờ học buổi sáng rồi, con chuẩn bị nhé!",
+        "not_started": "Đến giờ học rồi mà con chưa học, mình vào học nào!",
+        "overtime": "Quá giờ rồi mà con chưa học xong, cố lên cho xong nhé!"
+      }
+    },
+    "afternoon": {
+      "enabled": true,
+      "audience": "both",
+      "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ],
+      "study_at": "14:25",
+      "duration_minutes": 90,
+      "prepare_before_minutes": 15,
+      "repeat_every_minutes": 5,
+      "snooze_minutes": 10,
+      "max_reminders": 3,
+      "scripts": {
+        "prepare": "Sắp đến giờ học buổi chiều rồi, con chuẩn bị nhé!",
+        "not_started": "Đến giờ học buổi chiều rồi mà con chưa học, mình vào học nào!",
+        "overtime": "Quá giờ học chiều rồi mà con chưa xong, cố lên nhé!"
+      }
+    },
+    "evening": {
+      "enabled": true,
+      "audience": "both",
+      "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ],
+      "study_at": "20:00",
+      "duration_minutes": 60,
+      "prepare_before_minutes": 15,
+      "repeat_every_minutes": 5,
+      "snooze_minutes": 10,
+      "max_reminders": 3,
+      "scripts": {
+        "prepare": "Sắp đến giờ học buổi tối rồi, con chuẩn bị nhé!",
+        "not_started": "Đến giờ học buổi tối rồi mà con chưa học, mình vào học nào!",
+        "overtime": "Quá giờ học tối rồi mà con chưa xong, cố lên nhé!"
+      }
+    }
+  }
+}

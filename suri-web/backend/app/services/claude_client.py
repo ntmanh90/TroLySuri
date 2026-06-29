@@ -53,40 +53,86 @@ Câu nói của người dùng:
 Chỉ trả về JSON, không thêm bất kỳ text nào khác."""
 
 
-def ask_claude(user_text: str) -> dict:
-    prompt = PROMPT_TEMPLATE.format(user_text=user_text)
-
+def _run_claude(prompt: str) -> dict | None:
+    """Gọi claude CLI, regex lấy khối {...} đầu tiên trong stdout. None nếu lỗi/không có JSON."""
     try:
         log.info("   -> Calling Claude CLI (timeout=30s)...")
         result = subprocess.run(
-           ["claude", "-p", prompt, "--model", "claude-haiku-4-5-20251001"],
+            ["claude", "-p", prompt, "--model", "claude-haiku-4-5-20251001"],
             capture_output=True,
             text=True,
             encoding="utf-8",
-            timeout=30
+            timeout=30,
         )
-
         output = result.stdout.strip()
         log.info(f"   -> Claude output: {output[:200]}{'...' if len(output) > 200 else ''}")
-
         json_match = re.search(r'\{[\s\S]*\}', output)
         if json_match:
             parsed = json.loads(json_match.group())
             log.info(f"   -> JSON parsed OK: {parsed}")
             return parsed
-
         log.warning("   -> No JSON found in Claude output")
-        return {"type": "error", "text": "Suri chưa hiểu rõ, bạn nói lại nhé."}
-
+        return None
     except subprocess.TimeoutExpired:
         log.error("   -> Claude CLI timeout after 30s")
-        return {"type": "error", "text": "Xin lỗi, Suri đang bận. Bạn hỏi lại nhé."}
+        return None
     except json.JSONDecodeError as e:
         log.error(f"   -> JSON decode error: {e}")
-        return {"type": "error", "text": "Xin lỗi, Suri gặp lỗi khi xử lý. Bạn thử lại nhé."}
+        return None
     except FileNotFoundError:
         log.error("   -> 'claude' command not found. Please install Claude CLI.")
-        return {"type": "error", "text": "Suri chưa được cấu hình đúng. Vui lòng kiểm tra Claude CLI."}
+        return None
     except Exception as e:
         log.error(f"   -> Unexpected error: {e}")
-        return {"type": "error", "text": "Xin lỗi, Suri gặp lỗi không ngờ. Bạn thử lại nhé."}
+        return None
+
+
+def ask_claude(user_text: str) -> dict:
+    parsed = _run_claude(PROMPT_TEMPLATE.format(user_text=user_text))
+    if parsed is None:
+        return {"type": "error", "text": "Suri chưa hiểu rõ, bạn nói lại nhé."}
+    return parsed
+
+
+CHOOSE_PROMPT_TEMPLATE = """Bạn là bộ não điều hướng của trợ lý Suri cho trẻ em. Bé đang ở màn hình giải trí, mức hiện tại là "{level}" ({level_desc}).
+
+Đây là danh sách lựa chọn đang hiển thị (mỗi dòng: số thứ tự - tên):
+{options}
+
+Bé vừa nói: "{user_text}"
+
+Nhiệm vụ: xác định bé muốn chọn mục nào trong danh sách. Bé có thể nói theo SỐ ("số hai", "thứ 3", "cái số 1") hoặc theo TÊN/MÔ TẢ gần đúng (ví dụ nói "con mèo" để chọn video có chữ "mèo").
+
+Trả về DUY NHẤT một JSON hợp lệ:
+- Nếu chọn được một mục: {{"action": "select", "number": <số thứ tự trong danh sách>, "text": "câu xác nhận ngắn, vui, cho trẻ em"}}
+- Nếu bé muốn quay lại danh sách chủ đề: {{"action": "back", "text": "Quay lại chọn chủ đề nhé!"}}
+- Nếu không hiểu hoặc không khớp mục nào: {{"action": "unknown", "text": "Suri chưa hiểu rõ, con nói lại tên hoặc số nhé."}}
+
+Chỉ trả về JSON, không thêm bất kỳ chữ nào khác."""
+
+_LEVEL_DESC = {
+    "topics": "danh sách các CHỦ ĐỀ",
+    "videos": "danh sách các VIDEO trong một chủ đề",
+}
+
+
+def choose_entertainment(user_text: str, options: list[dict], level: str) -> dict:
+    """Map câu nói của bé → lựa chọn trong danh sách đánh số.
+
+    options: [{number, name}]. Trả {action: select|back|unknown, number?, text}.
+    Degrade an toàn (không raise) nếu claude CLI lỗi/thiếu.
+    """
+    if not (user_text or "").strip():
+        return {"action": "unknown", "text": "Suri chưa nghe rõ, con nói lại nhé."}
+
+    lines = "\n".join(f"{o['number']} - {o['name']}" for o in options) or "(trống)"
+    prompt = CHOOSE_PROMPT_TEMPLATE.format(
+        level=level,
+        level_desc=_LEVEL_DESC.get(level, level),
+        options=lines,
+        user_text=user_text.strip(),
+    )
+    parsed = _run_claude(prompt)
+    if parsed is None or "action" not in parsed:
+        return {"action": "unknown", "text": "Suri chưa hiểu rõ, con nói lại tên hoặc số nhé."}
+    return parsed

@@ -15,7 +15,9 @@ LEARNING_FILES = {
     ("khoa", "toan"):       "tuan-khoa-toan-2-day-du.csv",
     ("khoa", "tieng_viet"): "tuan-khoa-tieng-viet-2-day-du.csv",
     ("khoa", "tieng_anh"):  "tuan-khoa-tieng-anh-2-day-du.csv",
-    ("chung", "ky_nang"):   "ky-nang-giao-tiep-chung-raw-179.csv",
+    # ky_nang: hai bé dùng chung kho bài (file nguồn) nhưng con trỏ tiến độ riêng
+    ("khoi", "ky_nang"):    "ky-nang-giao-tiep-chung-raw-179.csv",
+    ("khoa", "ky_nang"):    "ky-nang-giao-tiep-chung-raw-179.csv",
 }
 
 ENTERTAINMENT_FILES = {
@@ -49,7 +51,7 @@ def load_all():
 
     for key, filename in LEARNING_FILES.items():
         rows = _read_csv(filename)
-        if key == ("chung", "ky_nang"):
+        if key[1] == "ky_nang":
             # ky_nang là playlist items, tất cả có video URL hợp lệ dù status='planned'
             topics = [r for r in rows if r.get("playlist_id", "") or r.get("playlist_url", "")]
         else:

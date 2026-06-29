@@ -1,109 +1,121 @@
 # Nghiệp vụ Suri (Domain)
 
-Tài liệu mô tả **logic nghiệp vụ** của ứng dụng Suri. Tách riêng khỏi `Claude.md` (hướng dẫn kỹ thuật/cách chạy) để dễ commit và review độc lập. Khi nghiệp vụ thay đổi, cập nhật file này **đồng thời** với code.
+Tài liệu mô tả **logic nghiệp vụ** của ứng dụng Suri. Tách riêng khỏi `Claude.md` (hướng dẫn kỹ thuật/cách chạy). Khi nghiệp vụ thay đổi, cập nhật file này **đồng thời** với code.
 
-Suri đã phát triển vượt qua bản MVP "trợ lý giọng nói" ban đầu: hiện tại nó là ứng dụng **học trước – thưởng sau** cho hai bé cụ thể.
+Suri là ứng dụng **học theo lịch trong ngày, dẫn dắt bằng giọng nói** cho hai bé cụ thể. Mỗi bé có **một đường link riêng** và học **độc lập** trên thiết bị riêng.
 
 ## Hai bé và khóa định danh (`child`)
 
-`child` là chuỗi cố định, dùng xuyên suốt backend/frontend:
+`child` là chuỗi cố định: `khoi` (Tuấn Khôi, lớp 1) và `khoa` (Tuấn Khoa, lớp 2). Không còn khóa `chung`. Cấu hình per-bé ở `session_service.CHILD_CONFIG` (chỉ còn `grade`, `label`).
 
-| key | Bé | Lớp (`grade`) | Ghi chú |
-|-----|-----|------|---------|
-| `khoi` | Tuấn Khôi | 1 | |
-| `khoa` | Tuấn Khoa | 2 | |
-| `chung` | "Hai bạn" (dùng chung) | 0 | Dùng cho môn `ky_nang` và nhạc chung |
+Mỗi bé truy cập app qua route riêng: `/khoi`, `/khoa` (bố bookmark trên máy của từng bé). Trang `/` là **dashboard** theo dõi cả hai bé; `/admin` là trang quản lý của bố.
 
-Nhiều route remap `actual_child = "chung" if subject == "ky_nang" else child`. Giữ đúng quy ước này khi thêm xử lý theo môn. Cấu hình per-bé nằm ở `session_service.CHILD_CONFIG`.
+## Ba module
 
-## Phiên học theo giờ (`session`)
+1. **Học (step engine)** — luồng học theo bước, per-bé.
+2. **Giọng nói Suri** — kịch bản tương tác, cấu hình ở `data/voice_scripts.json`.
+3. **Nhắc học** — lịch nhắc, cấu hình ở `data/reminders.json`, dùng chung cho cả hai bé.
 
-`session_service.get_current_session()` map giờ đồng hồ → phiên. Mỗi phiên có giờ `cutoff` và bộ môn bắt buộc:
+## Phiên học và các bước (`data/schedule.json`)
 
-| Phiên | Giờ | `cutoff` | Môn của phiên |
-|-------|-----|----------|---------------|
-| `morning` | < 11h | 11 | `toan` + `ky_nang` |
-| `afternoon` | 11h–18h | 18 | `tieng_viet` |
-| `evening` | ≥ 18h | 22 | `tieng_anh` |
+`session_service.get_current_session()` map giờ đồng hồ → phiên theo `cutoff` đọc từ `schedule.json`. Mỗi phiên là **chuỗi bước có thứ tự** (`steps`), mỗi bước có `type`:
 
-Sau giờ `cutoff` của phiên, phần giải trí bị giới hạn chỉ còn **nghe nhạc** (`music_only`).
+| `type` | Ý nghĩa |
+|--------|---------|
+| `lesson` | Xem 1 video bài học của `subject`. Hoàn thành = **xem ≥ 90% thời lượng thật** (xem mục "Quy tắc hoàn thành video"); với bài chỉ có playlist (ky_nang) thì bấm nút "Xem xong". |
+| `homework` | Làm bài tập trong vở (honor system). Có `minutes` (đếm giờ) và `min_minutes` (khoá nút "Đã hoàn thành" tới khi đủ phút). Hết `minutes` chưa bấm thì hỏi lại Rồi/Chưa. |
+| `entertainment` | Giải trí có đếm giờ (`minutes`). Mốc bắt đầu lưu `step_started_at` để refresh không reset. |
+| `reading` | Đọc sách có đếm giờ. |
+
+Lịch hiện tại:
+
+| Phiên | `cutoff` | Các bước |
+|-------|----------|----------|
+| `morning` | 11 | lesson `toan` → homework 45'/15' → lesson `ky_nang` → entertainment 60' |
+| `afternoon` | 18 | lesson `tieng_viet` → homework 45'/15' → entertainment 60' |
+| `evening` | 22 | lesson `tieng_anh` → entertainment 30' → reading 15' |
+
+Qua giờ `cutoff` của phiên: phần giải trí chỉ còn nghe nhạc (`is_after_cutoff`).
 
 ## Môn học (`subject`)
 
-Các chuỗi môn: `toan`, `tieng_viet`, `tieng_anh`, `ky_nang`.
+Các chuỗi môn: `toan`, `tieng_viet`, `tieng_anh`, `ky_nang`. **ky_nang nay tách per-bé**: hai bé dùng chung kho bài (cùng file CSV nguồn) nhưng **con trỏ tiến độ riêng** (`csv_loader` map cả `("khoi","ky_nang")` và `("khoa","ky_nang")` về cùng file). Không còn remap `actual_child="chung"`.
 
-Tiến độ (progress) dùng **bộ key khác**: `math_done`, `viet_done`, `english_done`, `comm_done`. Hai bộ này được bắc cầu qua `main._subject_to_key()` và `session_service.get_session_subject_key()`. **Sửa một mapping thì phải sửa mapping còn lại.**
+**Đã bỏ hoàn toàn quiz.** Hoàn thành bài chỉ dựa trên việc xem hết video, không chấm điểm, không có ngưỡng đậu.
 
-## Luồng nghiệp vụ chính: học → thưởng
+## Quy tắc hoàn thành video (chống tua tới cuối)
 
+`YouTubePlayer` đo **thời gian xem thật**: mỗi giây cộng dồn phần video tiến tự nhiên (delta < 2s); cú **tua** tạo delta lớn nên bị bỏ qua. Khi video kết thúc:
+
+- `watched / duration ≥ 0.9` (`COMPLETE_RATIO`) → tính **hoàn thành** → advance bước + `mark_lesson_completed`.
+- `< 0.9` (tua/chưa xem đủ) → **không tính**: phát giọng `lesson_incomplete` và quay về màn "Bắt đầu học" để bé xem lại từ đầu (bộ đếm reset).
+
+Chỉ áp dụng cho video đơn (có `video_id`). Bài Kỹ năng dạng playlist không có thời lượng cố định → dùng nút "Mình xem xong rồi".
+
+## Danh sách bài đánh số & kế hoạch hôm nay (`progress.json → topics`)
+
+Mỗi `(child, subject)` lưu object `{planned, completed}` (index 0-based):
+
+- `completed` = bài hoàn thành gần nhất (`-1` = chưa bài nào).
+- `planned` = bài sẽ học hôm nay; mặc định `completed + 1`. Bố **đặt tay** qua `/admin` (`POST /api/lesson-plan`, nhận số bài 1-based, lưu 0-based, kẹp trong `[0, total-1]`).
+- "Số bài" hiển thị cho người = index + 1.
+- Khi xem hết video bài `planned`: `progress_service.mark_lesson_completed` đặt `completed = planned`, `planned = completed + 1` (**con trỏ tiến theo hoàn thành** — chưa xong thì hôm sau vẫn là bài đó).
+
+## Trạng thái phiên per-bé (`progress.json → sessions`)
+
+`sessions[YYYY-MM-DD][session][child]`:
+
+```json
+{ "step_index": 0, "started_at": null, "homework_confirmed": false, "step_started_at": null }
 ```
-Bé xem video bài học
-   ↓ POST /api/lesson/watched  (hoặc làm quiz: POST /api/quiz/submit)
-Đánh dấu môn đã xong cho bé đó + đẩy con trỏ bài (topic cursor) sang bài kế
-   ↓
-Khi CẢ HAI bé hoàn thành môn bắt buộc của phiên
-   ↓ is_entertainment_unlocked()
-Mở cổng giải trí (reward gate)
-   - morning: cấp thêm 10–15 phút, tỉ lệ theo điểm quiz
-   - sau cutoff: chỉ còn nghe nhạc
-```
 
-Endpoint giọng nói `/api/suri/ask` là một nhánh **riêng, đơn giản hơn**, không thuộc vòng lặp học–thưởng này.
+- `step_index`: bé đang ở bước nào trong phiên. `POST /api/step/complete` tăng bước (và `mark_lesson_completed` nếu bước vừa xong là lesson; ghi `homework_confirmed` nếu là homework; reset `step_started_at = None`).
+- `started_at`: đặt khi bé bấm "Bắt đầu" bước học đầu (`POST /api/step/start`) — dùng cho điều kiện dừng nhắc `study_started`.
+- `step_started_at`: mốc bắt đầu **bước hiện tại** (đặt 1 lần qua `ensure_step_started` ở lần GET đầu của các bước có đếm giờ: `homework`/`entertainment`/`reading`). Frontend tính giờ từ mốc này nên **reload trang không reset đồng hồ**.
+- `is_entertainment_unlocked(child, session)` = `step_index >= index của bước entertainment` → **mở giải trí per-bé**, không chờ bé kia.
 
-## Quiz
+Mỗi lần ghi là đọc–sửa–ghi lại toàn bộ `progress.json`. `_ensure_today()` seed cấu trúc ngày mới.
 
-Sinh câu hỏi trắc nghiệm cho một topic qua `claude` CLI (`quiz_service.generate_quiz`). Ngưỡng đậu theo từng bé (`CHILD_CONFIG`):
+## Module Giọng nói (`data/voice_scripts.json`)
 
-| Bé | `question_count` | `session_pass` (đủ để mở giải trí) | `topic_pass` (đủ để qua bài mới) |
-|----|------|--------------|------------|
-| `khoi` | 5 | 3 | 4 |
-| `khoa` | 10 | 6 | 8 |
-| `chung` | 3 | 2 | 2 |
+Mỗi **event** (vd `session_greeting`, `lesson_intro`, `lesson_done`, `lesson_incomplete`, `homework_reminder`, `homework_ready`, `homework_ask`, `homework_not_yet`, `entertainment_unlock`, `entertainment_warn`, `entertainment_end`, `reading_intro`, `session_end`, `idle_nudge`) có **mảng biến thể**; app bốc ngẫu nhiên rồi điền biến `{ten}`, `{mon}`, `{so_bai}`, `{phut}` và đọc bằng TTS (vi-VN). `session_greeting` lồng theo phiên (`morning`/`afternoon`/`evening`) và **tóm tắt buổi** để bé biết phải làm gì. Lời nói phút giải trí dùng **số phút còn lại thật** (tính từ `step_started_at`), không phải tổng cứng.
 
-Chấm điểm **tin client**: `/api/quiz/submit` đếm các phần tử `first_attempt_answers >= 0` là đúng (frontend gửi `-1` cho lần đầu sai). Câu hỏi **không** được cache phía server. Đạt `topic_pass` thì con trỏ bài được advance.
+Frontend tải scripts qua `GET /api/voice-scripts` (cache mức module), chọn + điền + đọc phía client (`useSuriVoice`). Mascot Suri (`SuriMascot`) đồng bộ trạng thái nói; có nút "🔁 Nghe lại".
 
-## Mở khóa giải trí
+**Màn chúc mừng:** khi bé vừa học xong buổi (lần đầu vào bước `entertainment`), hiện overlay `Celebration` (emoji nhảy múa + confetti) một lần/buổi/thiết bị (chống lặp bằng `sessionStorage`), kèm giọng `entertainment_unlock`.
 
-`progress_service.is_entertainment_unlocked(session)` trả `(unlocked, minutes)`:
+## Module Nhắc học (`data/reminders.json`)
 
-- `morning`: cần `math_done` của **cả** khoi & khoa **và** `comm_done` → mở; số phút = `entertainment_minutes` đã lưu hoặc tính `max(10, min(15, điểm_khoi + điểm_khoa))`.
-- `afternoon`: cần `viet_done` của cả hai bé → mở, không có bộ đếm phút (`0`).
-- `evening`: cần `english_done` của cả hai bé → mở, không có bộ đếm phút (`0`).
+Cấu hình **theo từng buổi** (`sessions.morning/afternoon/evening`), mỗi buổi có: `study_at` (giờ học), `duration_minutes` (thời lượng), `prepare_before_minutes`, `repeat_every_minutes`, `snooze_minutes`, `max_reminders` (mặc định 3), `audience` (`both`/`khoi`/`khoa`), `days`, `enabled`, và `scripts` cho 3 tình huống (`prepare`/`not_started`/`overtime`).
 
-Time-gate: qua giờ `cutoff` thì `entertainment/status` báo `music_only=True` dù đã mở.
+**3 tình huống nhắc** (`reminder_service.evaluate(child, now)` trả tối đa 1 case/bé):
+1. **prepare** — `study_at - prepare_before ≤ now < study_at` và bé **chưa** `is_session_started`.
+2. **not_started** — `study_at ≤ now < study_at + duration` và bé **chưa** bắt đầu.
+3. **overtime** — `now ≥ study_at + duration` (trước `cutoff`) và bé **chưa hoàn thành** (`is_entertainment_unlocked` = đã đi hết các bước học của buổi).
+Câu nhắc luôn xưng tên bé (`_with_name`).
+
+**Giới hạn & leo thang:** mỗi loại nhắc tối đa `max_reminders` lần (đếm trong `reminder_log_service`, **chỉ ngày hiện tại**, sang ngày mới tự reset). Bé bấm **"Con đã hiểu"** trên cửa sổ → `POST /api/remind/ack` → tạm hoãn `snooze_minutes` (vẫn tính vào số lần). Hết số lần mà `not_started`/`overtime` vẫn chưa làm → `messaging_service.notify_dad(...)` **(STUB — module nhắn tin sẽ làm sau)**, ghi nhật ký "đã báo bố". `prepare` không leo thang.
+
+**Chạy nền (không cần mở sẵn trình duyệt):** `reminder_scheduler` chạy ngầm trong `lifespan`, mỗi 30s gọi `evaluate` cho cả hai bé; tới hạn → `browser_launcher` bật cửa sổ nhỏ `/remind` (Chrome/Edge + cờ autoplay). Trang `/remind` đọc câu nhắc bằng **Web Speech (vi-VN)** (kèm tiếng "ting" + âm lượng tối đa), cho bé bấm xác nhận, rồi `POST /api/remind/done` để đóng (có cơ chế đóng an toàn ~30s). Bố sửa lịch ở `/admin` tab "Lịch nhắc" (`GET/POST /api/reminders`); xem **"Nhật ký nhắc hôm nay"** trên Dashboard. *Giọng do web phát — không dùng PowerShell/TTS backend.*
 
 ## Nội dung giải trí
 
-Playlist theo bé (`entertainment_service.CHILD_PLAYLISTS`) + nhạc dùng chung:
-
-- `khoi`: `wolfoo`, `lego`
-- `khoa`: `boonie`, `doraemon`
-- nhạc chung: `ca_nhac` (dùng cho cả hai, và là nội dung duy nhất sau cutoff)
-
-## Tiến độ (`progress.json`)
-
-`backend/data/progress.json` là **trạng thái lưu trữ duy nhất** (không phải fixture — xóa file = reset tiến độ trong ngày của cả hai bé). Cấu trúc:
-
-- `sessions[YYYY-MM-DD][session]`: trạng thái hoàn thành từng môn theo ngày/phiên (`_ensure_today()` tự seed cấu trúc của ngày hôm nay).
-- `topics`: con trỏ bài học toàn cục theo `child`/`subject` (đang ở bài index nào).
-- `history`: log append-only mỗi lần xem/làm quiz.
-
-Mỗi lần ghi là đọc–sửa–ghi lại toàn bộ file.
+Per-bé (`entertainment_service.CHILD_PLAYLISTS`): `khoi`→`wolfoo`,`lego`; `khoa`→`boonie`,`doraemon`; nhạc chung `ca_nhac` (nội dung sau cutoff). `GET /api/entertainment/random-videos/{child}` trả lưới video để bé chọn; nút 🔄 bốc lại. Bước `entertainment` đếm ngược theo `minutes`; cảnh báo còn 5', hết giờ tự sang bước kế.
 
 ## Lọc dữ liệu bài học (CSV)
 
-`csv_loader.load_all()` nạp CSV **một lần lúc khởi động** vào bộ nhớ. Quy tắc lọc quyết định bài nào "hợp lệ" để học:
+`csv_loader.load_all()` nạp CSV **một lần lúc khởi động**. Quy tắc lọc:
 
 - Môn học thuật (`toan`, `tieng_viet`, `tieng_anh`): chỉ giữ row có `lesson_type ∈ {full_lesson, reading_lesson}` **và** `metadata_status` bắt đầu bằng `verified`.
 - `ky_nang`: giữ mọi row có `playlist_id` hoặc `playlist_url`.
 
-Vì vậy số bài trong code thường ít hơn số dòng thô của CSV.
+Khi phát video, ưu tiên nguồn `direct_video_url` → `playlist_video_url` → `playlist_url` → `playlist_id` (embed playlist).
 
-Khi phát video, ưu tiên nguồn theo thứ tự `direct_video_url` → `playlist_video_url` → `playlist_url` → `playlist_id` (embed playlist).
+## Nhánh giọng nói gốc
+
+`/api/suri/ask` vẫn là nhánh riêng, đơn giản, **không** thuộc vòng học. Đây là endpoint **duy nhất** còn phụ thuộc `claude` CLI (luồng học mới không dùng claude CLI vì đã bỏ quiz).
 
 ## Nguồn dữ liệu
 
-- Bản canonical backend đọc khi chạy: `suri-web/backend/data/csv/`.
-- Dữ liệu nguồn + đặc tả: thư mục `doc/` ở gốc workspace (`doc/README(1).md`, `doc/quy-dinh-hoc-tap-va-xem-video.md`).
-
-Sửa bản trong `backend/data/csv/` để thay đổi hành vi runtime. CSV dùng UTF-8 **BOM** (đọc bằng `utf-8-sig`).
+- Backend đọc khi chạy: `suri-web/backend/data/csv/` + `schedule.json`, `voice_scripts.json`, `reminders.json`, `progress.json`.
+- `progress.json` là trạng thái lưu trữ duy nhất (xóa = reset tiến độ + con trỏ bài). CSV dùng UTF-8 **BOM** (đọc bằng `utf-8-sig`).

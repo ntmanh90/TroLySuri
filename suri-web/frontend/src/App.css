@@ -690,6 +690,110 @@ button { cursor: pointer; font-family: inherit; font-size: 15px; border: none; t
   line-height: 1.35;
 }
 
+/* Huy hiệu số trên thẻ video */
+.video-card { position: relative; }
+.video-card-num {
+  position: absolute; top: 4px; left: 4px; z-index: 2;
+  min-width: 22px; height: 22px; padding: 0 6px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(124,58,237,.95); color: #fff;
+  font-size: 13px; font-weight: 900; border-radius: 999px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.4);
+}
+
+/* ── Entertainment: lưới chủ đề (TopicCard) ──────────────────────────────────── */
+.topic-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px; padding: 14px; overflow-y: auto; align-content: start;
+}
+.topic-card {
+  position: relative; display: flex; flex-direction: column;
+  background: #1f2937; border-radius: 14px; overflow: hidden;
+  border: 3px solid transparent; cursor: pointer; padding: 0; text-align: left;
+  transition: border-color .15s, transform .12s;
+}
+.topic-card:hover { border-color: #7c3aed; transform: scale(1.04); }
+.topic-card-num {
+  position: absolute; top: 6px; left: 6px; z-index: 2;
+  min-width: 30px; height: 30px; padding: 0 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(124,58,237,.96); color: #fff;
+  font-size: 18px; font-weight: 900; border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.45);
+}
+.topic-card-thumb { position: relative; width: 100%; aspect-ratio: 16/9; background: #111827; }
+.topic-card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.topic-card-placeholder {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  background: #312e81;
+}
+.topic-card-placeholder .placeholder-icon { font-size: 44px; }
+.topic-card-title {
+  font-size: 16px; font-weight: 800; color: #f1f5f9; padding: 8px 10px; line-height: 1.25;
+}
+
+/* ── Entertainment: tab chuyên mục nằm ngang (TopicTab) ──────────────────────── */
+.ent-tabs {
+  display: flex; gap: 12px; padding: 14px 18px; overflow-x: auto;
+  flex-shrink: 0; align-items: stretch;
+  border-bottom: 3px solid rgba(255,255,255,.14);
+}
+.ent-tab {
+  display: flex; align-items: center; gap: 12px; flex: 0 0 auto;
+  background: #1f2937; border: 3px solid transparent; border-radius: 14px;
+  padding: 8px 18px 8px 8px; cursor: pointer; text-align: left;
+  transition: border-color .15s, background .15s;
+}
+.ent-tab:hover { border-color: #7c3aed; }
+.ent-tab.active { border-color: #7c3aed; background: #4c1d95; }
+.ent-tab-thumb {
+  width: 120px; aspect-ratio: 16/9; flex: 0 0 auto;
+  border-radius: 10px; overflow: hidden; background: #111827; position: relative;
+}
+.ent-tab-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ent-tab-placeholder {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  background: #312e81;
+}
+.ent-tab-placeholder .placeholder-icon { font-size: 40px; }
+.ent-tab-label { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.ent-tab-num {
+  min-width: 38px; height: 38px; padding: 0 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(124,58,237,.96); color: #fff;
+  font-size: 22px; font-weight: 900; border-radius: 999px;
+}
+.ent-tab.active .ent-tab-num { background: #fff; color: #4c1d95; }
+.ent-tab-name { font-size: 24px; font-weight: 800; color: #f1f5f9; }
+
+/* Gợi ý giữ phím Space để nói */
+.ent-voice-hint {
+  margin: 6px 14px 0; padding: 8px 14px; border-radius: 12px; text-align: center;
+  font-size: 14px; font-weight: 700; color: #c7d2fe; background: rgba(99,102,241,.18);
+}
+.ent-voice-hint.listening {
+  color: #fff; background: #dc2626; animation: voicepulse 1s ease-in-out infinite;
+}
+@keyframes voicepulse { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
+
+/* ── Admin: tab Giải trí ─────────────────────────────────────────────────────── */
+.admin-ent-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.admin-ent-add input[type="text"], .admin-ent-add input:not([type]) { flex: 1; min-width: 160px; }
+.admin-ent-topic { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; margin-bottom: 12px; background: #fafafa; }
+.admin-ent-topic-head { display: flex; align-items: center; gap: 10px; }
+.admin-ent-thumb { width: 64px; height: 40px; object-fit: cover; border-radius: 6px; background: #eee; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; }
+.admin-ent-thumb.placeholder { background: #ede9fe; }
+.admin-ent-name { flex: 1; font-size: 16px; }
+.admin-ent-count { font-size: 13px; color: #6b7280; }
+.admin-ent-videos { margin: 10px 0 8px; display: flex; flex-direction: column; gap: 6px; }
+.admin-ent-video { display: flex; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 8px; background: #fff; }
+.admin-ent-vnum { font-weight: 800; min-width: 22px; color: #7c3aed; }
+.admin-ent-vthumb { width: 56px; height: 34px; object-fit: cover; border-radius: 4px; background: #eee; }
+.admin-ent-vtitle { flex: 1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-ent-addvideo { display: flex; gap: 8px; }
+.admin-ent-addvideo input { flex: 1; }
+.btn-small.danger { background: #fee2e2; color: #b91c1c; }
+
 /* ── LearningPage — new design ───────────────────────────────────────────────── */
 
 .learn-page {
@@ -810,4 +914,391 @@ button { cursor: pointer; font-family: inherit; font-size: 15px; border: none; t
   gap: 10px;
   width: 100%;
   margin-top: 8px;
+}
+
+/* ════════════════ SURI v3 — Dashboard / Child flow / Admin ════════════════ */
+
+/* ---- Dashboard ---- */
+.dash { max-width: 920px; margin: 0 auto; padding: 20px 16px 60px; }
+.dash-loading { text-align: center; color: #fff; padding: 60px 20px; font-size: 20px; }
+.dash-header { display: flex; align-items: center; gap: 16px; color: #fff; margin-bottom: 24px; }
+.dash-header h1 { margin: 0; font-size: 30px; }
+.dash-session { font-size: 18px; font-weight: 700; background: rgba(255,255,255,.2); padding: 6px 14px; border-radius: 999px; }
+.dash-admin-link { margin-left: auto; color: #fff; text-decoration: none; font-weight: 600; background: rgba(0,0,0,.18); padding: 8px 14px; border-radius: 12px; }
+.dash-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.dash-card { background: #fff; border-radius: 22px; padding: 20px; box-shadow: 0 8px 24px rgba(0,0,0,.14); border-top: 8px solid #ddd; }
+.dash-card.child-khoi { border-top-color: #3b82f6; }
+.dash-card.child-khoa { border-top-color: #22c55e; }
+.dash-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.dash-card-emoji { font-size: 44px; }
+.dash-card-photo { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; border: 3px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,.2); }
+.dash-card-photo.placeholder { display: flex; align-items: center; justify-content: center; font-size: 38px; background: #eef0f4; }
+.dash-card-name { font-size: 22px; font-weight: 800; }
+.dash-card-grade { color: #6b7280; font-size: 14px; }
+.dash-card-status { background: #f3f4f6; border-radius: 12px; padding: 10px 12px; font-weight: 700; margin-bottom: 12px; }
+.dash-subjects { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.dash-subject { display: flex; justify-content: space-between; font-size: 14px; padding: 6px 10px; background: #fafafa; border-radius: 8px; }
+.dash-subject-name { font-weight: 600; }
+.dash-subject-num { color: #6b7280; }
+.dash-refresh { display: block; margin: 24px auto 0; background: rgba(255,255,255,.9); border: none; border-radius: 14px; padding: 12px 22px; font-size: 16px; font-weight: 700; cursor: pointer; }
+
+/* ---- Big buttons ---- */
+.btn-huge {
+  display: block; width: 100%; text-align: center; text-decoration: none;
+  border: none; border-radius: 18px; padding: 20px; font-size: 24px; font-weight: 900;
+  cursor: pointer; color: #fff; box-shadow: 0 6px 0 rgba(0,0,0,.15); transition: filter .15s;
+}
+.btn-huge:hover { filter: brightness(1.06); }
+.btn-huge:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.btn-start { background: linear-gradient(135deg, #7c3aed, #6d28d9); }
+.btn-done { background: linear-gradient(135deg, #059669, #047857); }
+.btn-secondary { background: linear-gradient(135deg, #64748b, #475569); }
+
+/* ---- Child flow ---- */
+.child-flow { min-height: 100vh; max-width: 820px; margin: 0 auto; padding: 12px 14px 40px; }
+.child-flow.child-khoi { --accent: #3b82f6; }
+.child-flow.child-khoa { --accent: #22c55e; }
+.flow-topbar { display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 700; margin-bottom: 8px; }
+.flow-child-name { font-size: 20px; }
+.flow-session { margin-left: auto; background: rgba(255,255,255,.2); padding: 4px 12px; border-radius: 999px; }
+.flow-body { margin-top: 10px; }
+.flow-loading { text-align: center; color: #fff; padding: 60px; font-size: 20px; }
+
+/* ---- Suri mascot ---- */
+.suri-mascot { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 6px 0 14px; }
+.suri-face { font-size: 56px; transition: transform .2s; }
+.suri-face.talking { animation: suritalk .5s ease-in-out infinite; }
+@keyframes suritalk { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.suri-bubble { background: #fff; border-radius: 14px; padding: 8px 14px; max-width: 90%; text-align: center; font-weight: 600; }
+.suri-replay { background: rgba(255,255,255,.92); border: none; border-radius: 12px; padding: 8px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+/* ---- Step card ---- */
+.step-card { background: #fff; border-radius: 22px; padding: 28px 22px; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.14); display: flex; flex-direction: column; gap: 16px; align-items: center; }
+.step-kicker { font-size: 33px; font-weight: 800; color: var(--accent, #7c3aed); }
+.step-title { margin: 0; font-size: 26px; font-weight: 900; }
+.step-goal { margin: 0; color: #6b7280; font-size: 17px; }
+.hw-timer { font-size: 40px; font-weight: 900; color: var(--accent, #7c3aed); }
+.hw-confirm-row { display: flex; gap: 12px; width: 100%; }
+.hw-confirm-row .btn-huge { flex: 1; }
+.reading-emoji { font-size: 64px; }
+
+/* ---- Lesson video ---- */
+.step-video { background: #111827; border-radius: 18px; padding: 14px; }
+.step-video-title { color: #fff; font-weight: 700; margin-bottom: 10px; }
+.yt-player-wrap { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; background: #000; }
+.yt-player-wrap iframe, .yt-player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.step-video .btn-huge { margin-top: 12px; }
+
+/* ---- Entertainment step (reuses .ent-* classes) ---- */
+.ent-step { background: #0f0f1a; border-radius: 16px; overflow: hidden; }
+
+/* ---- Admin ---- */
+.admin { max-width: 760px; margin: 0 auto; padding: 16px 16px 60px; }
+.admin-header { display: flex; align-items: center; gap: 12px; color: #fff; margin-bottom: 16px; }
+.admin-header h1 { margin: 0; font-size: 24px; }
+.admin-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.admin-tabs button { flex: 1; padding: 12px; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; background: rgba(255,255,255,.6); }
+.admin-tabs button.active { background: #fff; color: #7c3aed; }
+.admin-body { background: #fff; border-radius: 18px; padding: 18px; }
+.admin-filters { display: flex; gap: 10px; margin-bottom: 12px; }
+.admin-filters select { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #d1d5db; font-size: 15px; }
+.admin-hint { color: #374151; margin: 0 0 12px; }
+.admin-lesson-list { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; }
+.admin-lesson { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #f9fafb; }
+.admin-lesson.today { background: #ede9fe; }
+.admin-lesson-num { font-weight: 800; min-width: 28px; color: #7c3aed; }
+.admin-lesson-name { flex: 1; font-size: 14px; }
+.btn-small { background: #7c3aed; color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.admin-rule { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.admin-rule-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.admin-rule input, .admin-rule textarea { padding: 8px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
+.admin-rule textarea { width: 100%; min-height: 48px; }
+.admin-saved { color: #059669; font-weight: 700; }
+.admin-days { flex-wrap: wrap; align-items: center; }
+.admin-days-label { font-size: 14px; color: #374151; font-weight: 600; }
+.admin-day {
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid #d1d5db;
+  background: #f3f4f6; color: #6b7280; font-size: 13px; font-weight: 600;
+}
+.admin-day.on { background: #ede9fe; border-color: #7c3aed; color: #5b21b6; }
+.admin-day input { margin: 0; }
+.admin-session-name { font-size: 16px; margin-right: auto; }
+.admin-rule select { padding: 6px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
+.admin-script { display: block; margin-top: 8px; }
+.admin-script-label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 2px; }
+.admin-script textarea { width: 100%; min-height: 42px; padding: 8px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
+
+/* ---- Dashboard: nhật ký nhắc hôm nay ---- */
+.dash-log { background: #fff; border-radius: 18px; padding: 16px 18px; margin-top: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.1); }
+.dash-log-title { font-weight: 800; font-size: 17px; margin-bottom: 10px; }
+.dash-log-empty { color: #6b7280; margin: 0; }
+.dash-log-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.dash-log-row { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #f9fafb; font-size: 14px; border-left: 4px solid #d1d5db; }
+.dash-log-row.case-prepare { border-left-color: #3b82f6; }
+.dash-log-row.case-not_started { border-left-color: #f59e0b; }
+.dash-log-row.case-overtime { border-left-color: #ef4444; }
+.dash-log-row.case-acknowledged { border-left-color: #22c55e; }
+.dash-log-row.case-escalated { border-left-color: #7c3aed; background: #f5f3ff; }
+.dash-log-time { font-weight: 700; color: #374151; min-width: 42px; }
+.dash-log-child { font-weight: 700; min-width: 48px; }
+.dash-log-case { color: #6b7280; min-width: 130px; }
+.dash-log-msg { flex: 1; color: #111827; }
+
+@media (max-width: 720px) {
+  .dash-cards { grid-template-columns: 1fr; }
+}
+
+.dash-note { color: #fff; opacity: .9; margin: -8px 0 18px; font-size: 14px; }
+
+/* ---- Dashboard: tình trạng theo từng buổi ---- */
+.dash-sessions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.dash-sessions-title { font-size: 13px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: .03em; }
+.dash-session-row { background: #fafafa; border-radius: 12px; padding: 10px 12px; border-left: 4px solid transparent; }
+.dash-card.child-khoi .dash-session-row.current { border-left-color: #3b82f6; background: #eff6ff; }
+.dash-card.child-khoa .dash-session-row.current { border-left-color: #22c55e; background: #f0fdf4; }
+.dash-session-row.done { opacity: .85; }
+.dash-session-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.dash-session-emoji { font-size: 18px; }
+.dash-session-name { font-weight: 700; font-size: 15px; }
+.dash-session-stat { margin-left: auto; font-size: 13px; color: #4b5563; font-weight: 600; }
+/* Chip nhỏ gọn lại khi dùng trong dashboard */
+.dash-session-row .session-progress { gap: 6px; justify-content: flex-start; margin: 0; }
+.dash-session-row .sp-chip { min-width: 0; flex-direction: row; padding: 5px 9px; border-radius: 10px; box-shadow: none; gap: 5px; }
+.dash-session-row .sp-chip .sp-icon { font-size: 16px; }
+.dash-session-row .sp-chip .sp-label { font-size: 12px; }
+.dash-session-row .sp-chip.current { outline-width: 2px; transform: none; }
+.dash-session-row .sp-chip .sp-badge { top: -6px; right: -6px; font-size: 13px; }
+
+/* ---- Trang nhắc nhỏ (/remind, backend tự bật) ---- */
+.remind-page {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: 16px; text-align: center;
+  background: linear-gradient(160deg, #fef3c7 0%, #fde68a 100%);
+}
+.remind-page .suri-mascot { transform: scale(1.05); }
+.remind-page .suri-bubble { font-size: 18px; font-weight: 700; max-width: 380px; }
+
+/* ---- Lời nhắc hiển thị ngay trong trang của bé (vùng content) ---- */
+.reminder-inline {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  z-index: 30; width: min(92%, 620px); box-sizing: border-box;
+  background: #fff7ed; border: 4px solid #f97316; border-radius: 20px;
+  padding: 16px 20px; text-align: center;
+  box-shadow: 0 12px 30px rgba(0,0,0,.25);
+  animation: reminderpulse 1.2s ease-in-out infinite;
+}
+.reminder-inline-msg {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-size: 21px; font-weight: 800; color: #9a3412; margin-bottom: 14px;
+}
+.reminder-bell-ring { font-size: 1.3em; display: inline-block; animation: bellshake .6s ease-in-out infinite; }
+.reminder-dismiss-btn {
+  border: none; cursor: pointer; color: #fff; font-weight: 900; font-size: 19px;
+  padding: 13px 26px; border-radius: 16px;
+  display: inline-flex; align-items: center; gap: 10px;
+  background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 6px 0 rgba(0,0,0,.15);
+}
+.reminder-dismiss-btn:hover { filter: brightness(1.06); }
+.reminder-bell-off { font-size: 1.3em; }
+@keyframes reminderpulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.03); }
+}
+@keyframes bellshake {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(12deg); }
+}
+
+/* ---- Session progress chips (trang của bé) ---- */
+.session-progress { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 8px 0 12px; }
+.sp-chip {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-width: 96px; padding: 12px 10px; border-radius: 16px; background: rgba(255,255,255,.85);
+  font-weight: 700; box-shadow: 0 3px 8px rgba(0,0,0,.12); opacity: .65; transition: all .2s;
+}
+.sp-chip .sp-icon { font-size: 30px; }
+.sp-chip .sp-label { font-size: 14px; }
+.sp-chip.done { opacity: 1; background: #d1fae5; }
+.sp-chip.current { opacity: 1; background: #fff; outline: 4px solid var(--accent, #7c3aed); transform: scale(1.06); }
+.sp-chip .sp-badge { position: absolute; top: -8px; right: -8px; font-size: 18px; }
+
+/* ---- Big lesson video (xem ngay, không cần full screen) ---- */
+.step-video { width: 100%; }
+.step-video .yt-player-wrap { aspect-ratio: 16/9; max-height: 78vh; margin: 0 auto; }
+
+/* ---- Celebration overlay ---- */
+.celebrate-overlay {
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 24px; cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, rgba(124,58,237,.92), rgba(30,27,75,.96));
+  overflow: hidden; animation: fadein .3s ease;
+}
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.celebrate-title { color: #fff; font-size: 40px; font-weight: 900; text-align: center; text-shadow: 0 2px 10px rgba(0,0,0,.3); animation: pop .5s cubic-bezier(0.34,1.56,0.64,1) both; }
+@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+.celebrate-dancers { display: flex; gap: 18px; }
+.celebrate-dancers .dancer { font-size: 80px; display: inline-block; }
+.dancer.d1 { animation: dance 0.6s ease-in-out infinite; }
+.dancer.d2 { animation: dance 0.6s ease-in-out infinite .2s; }
+.dancer.d3 { animation: bounce 0.7s ease-in-out infinite; }
+@keyframes dance { 0%,100% { transform: rotate(-14deg) translateY(0); } 50% { transform: rotate(14deg) translateY(-16px); } }
+@keyframes bounce { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-22px) scale(1.15); } }
+.celebrate-btn { max-width: 320px; }
+.celebrate-confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti-piece { position: absolute; top: -40px; font-size: 28px; animation: fall 2.6s linear infinite; }
+@keyframes fall { 0% { transform: translateY(-40px) rotate(0); opacity: 1; } 100% { transform: translateY(105vh) rotate(360deg); opacity: .9; } }
+
+/* ---- Tablet: phóng to, bố cục rộng ---- */
+@media (min-width: 768px) {
+  .child-flow { max-width: 1040px; }
+  .step-title { font-size: 32px; }
+  .step-goal { font-size: 20px; }
+  .btn-huge { font-size: 28px; padding: 24px; }
+  .hw-timer { font-size: 52px; }
+  .sp-chip { min-width: 120px; }
+  .sp-chip .sp-icon { font-size: 38px; }
+  .ent-right .ent-iframe-wrap, .ent-step .ent-iframe-wrap { min-height: 60vh; }
+}
+
+/* ════════════ Layout ngang cho máy tính bảng — content trái + sidebar phải ════════════ */
+
+.flow-landscape {
+  position: fixed; inset: 0; display: flex; overflow: hidden;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+.flow-landscape.child-khoi { --accent: #2563eb; }
+.flow-landscape.child-khoa { --accent: #16a34a; }
+/* Nền trang đổi theo buổi */
+.flow-landscape.session-morning   { background: linear-gradient(135deg, #6fb1f0 0%, #a9d4f5 100%); }
+.flow-landscape.session-afternoon { background: linear-gradient(135deg, #ff9d3c 0%, #ffc56e 100%); }
+.flow-landscape.session-evening   { background: linear-gradient(135deg, #20235c 0%, #3c2f74 100%); }
+
+/* CONTENT (trái) */
+.flow-content {
+  position: relative;
+  flex: 1; min-width: 0; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px; overflow: hidden;
+}
+.flow-loading { color: #fff; font-size: 24px; }
+
+.content-card {
+  background: #fff; border-radius: 26px; padding: 40px; text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18);
+  display: flex; flex-direction: column; gap: 18px; align-items: center;
+  max-width: 760px; width: 100%;
+}
+.content-card .step-title { font-size: 34px; }
+.content-card .step-goal { font-size: 20px; }
+.content-card .hw-timer { font-size: 64px; }
+.content-card .reading-emoji { font-size: 90px; }
+
+.content-video { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.content-video .yt-player-wrap {
+  width: 100%; max-width: calc(100vh * 1.6); aspect-ratio: 16/9; max-height: 100%;
+  border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 10px 30px rgba(0,0,0,.3);
+}
+
+/* Giải trí trong content: tab chuyên mục trên, danh sách/video dưới */
+.flow-content .ent-step { width: 100%; height: 100%; display: flex; flex-direction: column; background: transparent; }
+.flow-content .ent-step .ent-banner { border-radius: 14px 14px 0 0; }
+.flow-content .ent-step .ent-tabs { flex: 0 0 auto; }
+/* Xem 1 video: player chiếm hết phần còn lại (16:9 như video bài học) */
+.flow-content .ent-step .ent-player-wrap { flex: 1; min-height: 0; align-items: center; justify-content: center; padding: 10px 0; }
+.flow-content .ent-step .ent-iframe-wrap { width: auto; height: 100%; max-width: 100%; aspect-ratio: 16/9; min-height: 0; }
+.flow-content .ent-step .ent-iframe-wrap iframe { width: 100%; height: 100%; border: 0; border-radius: 12px; }
+/* Danh sách video của tab: lấp phần còn lại, cuộn dọc. Thẻ to, chữ to cho bé dễ đọc. */
+.flow-content .ent-step .video-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); flex: 1; min-height: 0; overflow-y: auto; gap: 16px; padding: 16px 18px; align-content: start; }
+.flow-content .ent-step .video-card { border-radius: 12px; }
+.flow-content .ent-step .video-card-title { font-size: 18px; font-weight: 700; padding: 10px 12px; }
+.flow-content .ent-step .video-card-num { min-width: 34px; height: 34px; font-size: 20px; top: 8px; left: 8px; }
+.flow-content .ent-step .playing-badge { font-size: 14px; padding: 4px 9px; bottom: 8px; left: 8px; }
+
+/* SIDEBAR (phải) — thứ tự: ảnh, icon buổi, tiến độ, trạng thái, nút hành động */
+.flow-sidebar {
+  --tile: min(84px, 7.6vh);
+  flex: 0 0 calc(var(--tile) + 30px); height: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  padding: 12px 10px; background: rgba(255,255,255,.14); backdrop-filter: blur(6px);
+  border-left: 4px solid var(--accent, #7c3aed);
+}
+/* Mọi ô trong sidebar là hình vuông cùng kích thước, co theo chiều cao */
+.sidebar-photo,
+.sidebar-session-icon,
+.sidebar-status .suri-face,
+.sidebar-replay,
+.session-progress.vertical .sp-chip,
+.sidebar-controls .btn-huge {
+  width: var(--tile); height: var(--tile); flex: 0 0 auto;
+  border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.18);
+}
+/* Icon nền trắng (ảnh, tiến độ, trạng thái, nghe lại) */
+.sidebar-photo { object-fit: cover; border: 3px solid #fff; }
+.sidebar-photo.placeholder {
+  display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--tile) * 0.55); background: #fff;
+}
+/* Icon buổi: nền theo từng buổi (KHÔNG trắng) */
+.sidebar-session-icon {
+  display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--tile) * 0.5); line-height: 1; color: #fff;
+}
+.sidebar-session-icon.s-morning   { background: linear-gradient(135deg, #ffd98a, #5fb0ef); }
+.sidebar-session-icon.s-afternoon { background: linear-gradient(135deg, #ffd24a, #ff8f2e); }
+.sidebar-session-icon.s-evening   { background: linear-gradient(135deg, #1b2a6b, #4b2f8f); }
+
+/* Tiến độ dọc trong sidebar — ô vuông cùng kích thước, nền trắng */
+.session-progress.vertical { flex-direction: column; align-items: center; width: auto; gap: 10px; margin: 0; flex: 0 1 auto; overflow: hidden; }
+.session-progress.vertical .sp-chip {
+  flex-direction: column; justify-content: center; align-items: center; gap: 3px;
+  min-width: 0; padding: 4px; outline: none; transform: none;
+}
+/* Trạng thái bằng MÀU NỀN (bỏ border/outline cho khỏi vỡ giao diện) */
+.session-progress.vertical .sp-chip.upcoming { background: #fff; color: #475569; opacity: .7; }
+.session-progress.vertical .sp-chip.current  { background: #2563eb; color: #fff; box-shadow: 0 4px 14px rgba(37,99,235,.5); }
+.session-progress.vertical .sp-chip.done     { background: #16a34a; color: #fff; opacity: 1; }
+.session-progress.vertical .sp-chip .sp-badge { display: none; }
+.session-progress.vertical .sp-chip .sp-icon { font-size: calc(var(--tile) * 0.4); }
+.session-progress.vertical .sp-chip .sp-label { font-size: 12px; text-align: center; line-height: 1.05; }
+
+/* Ô trạng thái (mặt Suri) — nền trắng */
+.sidebar-status { display: flex; }
+.sidebar-status .suri-mascot { margin: 0; gap: 0; }
+.sidebar-status .suri-face {
+  display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--tile) * 0.55); background: #fff;
+}
+
+/* Ô Nghe lại — nền trắng, vuông như các icon khác */
+.sidebar-replay {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  background: #fff; padding: 4px; cursor: pointer;
+}
+.sidebar-replay .tile-icon { font-size: calc(var(--tile) * 0.4); }
+.sidebar-replay .tile-label { font-size: 12px; }
+.sidebar-status .suri-face {
+  display: flex; align-items: center; justify-content: center; font-size: 60px;
+  background: rgba(255,255,255,.85); border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.18);
+}
+
+/* Vùng nút bấm được: tách khỏi phần trên bằng đường kẻ, cách nhau tránh nhấn nhầm */
+.sidebar-controls {
+  margin: auto; width: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 26px;
+  padding-top: 12px; border-top: 3px solid rgba(255,255,255,.55);
+}
+.sidebar-controls .btn-huge {
+  padding: 6px; font-size: 14px; line-height: 1.12;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+}
+
+/* Màn hình hẹp / dọc: xếp chồng để vẫn dùng được */
+@media (max-width: 720px) {
+  .flow-landscape { flex-direction: column; }
+  .flow-sidebar { flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; justify-content: center; border-left: none; border-top: 4px solid var(--accent); }
+  .sidebar-photo { width: auto; height: 70px; aspect-ratio: 1/1; }
+  .sidebar-status { margin: 0; }
+  .session-progress.vertical { flex-direction: row; width: auto; }
+  .sidebar-controls { width: auto; flex-direction: row; margin: 0; border-top: none; padding-top: 0; gap: 16px; }
 }

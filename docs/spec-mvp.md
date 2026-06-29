@@ -1,428 +1,98 @@
-# Yêu cầu xây dựng ứng dụng Suri Web MVP
+# Đặc tả nghiệp vụ Suri
 
-> Đặc tả sản phẩm gốc (MVP) — tham chiếu lịch sử. Codebase đã mở rộng vượt bản này thành luồng **học-rồi-thưởng**; các quy tắc nghiệp vụ đang chạy thực tế xem ở [`domain.md`](domain.md). Giữ file này làm tài liệu yêu cầu sản phẩm ban đầu.
+> Đặc tả **yêu cầu sản phẩm** (nghiệp vụ) đang áp dụng. Quy tắc vận hành chi tiết / ánh xạ kỹ thuật xem [`domain.md`](domain.md); cách chạy & kiến trúc code xem [`../Claude.md`](../Claude.md).
+>
+> Bản trước của file này là MVP "trợ lý giọng nói hỏi–đáp". Sản phẩm đã chuyển hẳn thành ứng dụng **học theo lịch – thưởng sau, dẫn dắt bằng giọng nói** cho hai bé. Phần MVP cũ đã bỏ được liệt kê ở mục 11.
 
 ## 1. Mục tiêu
 
-Xây dựng ứng dụng web tên **Suri**, là trợ lý giọng nói tiếng Việt dành cho trẻ em.
+Ứng dụng web **Suri** giúp hai bé (Tuấn Khôi – lớp 1, Tuấn Khoa – lớp 2) **tự học theo lịch trong ngày** rồi **được giải trí** sau khi hoàn thành. App **trò chuyện dẫn dắt bằng giọng nói**; bé chỉ cần **bấm nút to** (không cần micro). Tối ưu cho **máy tính bảng đặt ngang**.
 
-Ứng dụng chạy trên website với:
+- Frontend: React + Vite + react-router.
+- Backend: Python FastAPI (trạng thái lưu file JSON, không DB).
+- Giọng nói: Web Speech API (TTS tiếng Việt) — chỉ phát ra, không thu.
+- Video bài học & giải trí: nhúng iframe YouTube.
 
-* Frontend: React
-* Backend: Python FastAPI
-* AI xử lý chính: Claude Code CLI
-* Speech-to-Text: Google Web Speech API trên trình duyệt
-* Text-to-Speech: Web Speech API trên trình duyệt
-* Video: phát trong iframe YouTube
+## 2. Hai bé và đường link riêng
 
-Người dùng sẽ nhấn giữ phím **Enter** để nói. Khi thả phím **Enter**, hệ thống dừng ghi âm, lấy văn bản đã nhận diện, gửi về backend. Backend gọi **Claude Code CLI** để Claude tự phân tích toàn bộ yêu cầu và quyết định luồng xử lý phù hợp.
+- `khoi` = Tuấn Khôi (lớp 1), `khoa` = Tuấn Khoa (lớp 2). Không có khóa dùng chung.
+- Mỗi bé vào app bằng **link riêng**: `/khoi`, `/khoa` (bố bookmark trên máy của từng bé). Hai bé **học độc lập**, mỗi bé một thiết bị.
+- `/` = **bảng theo dõi cho bố mẹ** (tình hình học của cả hai + lối vào quản lý). `/admin` = trang quản lý.
 
----
+## 3. Lịch học theo bước
 
-## 2. Luồng hoạt động chính
+Mỗi ngày có 3 phiên, mỗi phiên là **chuỗi bước có thứ tự**:
 
-```text
-Người dùng nhấn giữ Enter
-    ↓
-Frontend bật Google Web Speech API
-    ↓
-Người dùng nói tiếng Việt
-    ↓
-Người dùng thả Enter
-    ↓
-Frontend dừng Speech-to-Text
-    ↓
-Frontend gửi transcript về backend
-    ↓
-Backend gọi Claude Code CLI
-    ↓
-Claude phân tích:
-    - Người dùng muốn mở video / ca nhạc / hoạt hình
-    - Hoặc người dùng muốn hỏi đáp / trợ giúp thông thường
-    ↓
-Backend trả JSON về frontend
-    ↓
-Frontend:
-    - Nếu là câu trả lời text: hiển thị + đọc bằng Web Speech API
-    - Nếu là YouTube: mở video trong iframe
-```
+| Phiên | Giờ | Chuỗi bước |
+|-------|-----|-----------|
+| Sáng | < 11h | Video **Toán** → **bài tập vở 45'** → Video **Kỹ năng** → 🎉 **Giải trí 60'** |
+| Chiều | 11–18h | Video **Tiếng Việt** → **bài tập 45'** → 🎉 **Giải trí 60'** |
+| Tối | ≥ 18h | Video **Tiếng Anh** → 🎉 **Giải trí 30'** → 📖 **Đọc sách 15'** |
 
----
+Loại bước: `lesson` (video môn học), `homework` (bài tập trong vở), `entertainment` (giải trí có đếm giờ), `reading` (đọc sách). Lịch cấu hình ở `schedule.json` (bố sửa được mà không động code).
 
-## 3. Yêu cầu Frontend React
+## 4. Quy tắc hoàn thành bài học
 
-### 3.1. Chức năng nhấn giữ Enter để nói
+- **Hoàn thành 1 video bài học = xem ≥ 90% thời lượng thật.** Nếu kết thúc mà chưa đủ 90% (tua tới cuối) thì **không tính**, Suri nhắc và cho xem lại từ đầu. (Bài **Kỹ năng** dạng playlist không có thời lượng cố định → dùng nút "Mình xem xong rồi".)
+- **Không còn quiz**; hoàn thành chỉ dựa trên việc xem hết video.
 
-Frontend cần xử lý:
+## 5. Bài tập (honor system)
 
-* `keydown Enter`: bắt đầu nghe
-* `keyup Enter`: dừng nghe và gửi yêu cầu
-* Tránh trigger lặp khi giữ phím Enter lâu
-* Không gửi request nếu transcript rỗng
+- Sau video, bé làm bài tập trong vở in (bố giao ngoài app). Bước `homework` đếm 45'.
+- Nút **"Đã hoàn thành"** mở khóa sau **15'** (chống bấm bừa); bé bấm để đi tiếp.
+- Hết **45'** chưa bấm → Suri hỏi lại **Rồi / Chưa**; chọn "Chưa" thì ở lại làm tiếp.
 
-Trạng thái UI:
+## 6. Mở khóa giải trí (per-bé)
 
-```text
-idle        = Đang chờ
-listening   = Đang nghe
-processing  = Suri đang suy nghĩ
-speaking    = Suri đang trả lời
-playing     = Đang phát video
-error       = Có lỗi
-```
+- Bé nào hoàn thành phần học của bé đó thì **bé đó** được giải trí, **không chờ bé kia**.
+- Thời lượng thưởng **cố định**: sáng 60', chiều 60', tối 30' (không tính theo điểm).
+- Bé chọn video từ lưới gợi ý, có nút **🔄 đổi video khác**. Hết giờ tự chuyển bước kế (tối → đọc sách).
+- Đồng hồ đếm giờ **lưu vào file**, reload trang không bị reset.
 
----
+## 7. Danh sách bài đánh số & kế hoạch hôm nay
 
-### 3.2. Speech-to-Text
+- Mỗi môn có danh sách bài **đánh số 1..N** (theo thứ tự dữ liệu).
+- Bố vào `/admin` đặt **"bài hôm nay"** cho từng môn/bé.
+- Con trỏ tiến **theo hoàn thành**: học xong bài hôm nay thì bài kế +1; chưa xong thì hôm sau vẫn là bài đó.
 
-Dùng Google Web Speech API:
+## 8. Module Giọng nói (Suri)
 
-```js
-window.SpeechRecognition || window.webkitSpeechRecognition
-```
+- Suri **nói dẫn dắt ở từng khoảnh khắc**: chào & **tóm tắt buổi học**, vào bài, đang học, **khen khi xong**, nhắc làm bài tập, mở giải trí, sắp hết giờ, đọc sách, kết thúc buổi, và **chúc mừng khi học xong buổi**.
+- Lời thoại để trong `voice_scripts.json` (nhiều biến thể, có biến `{ten}`, `{mon}`, `{so_bai}`, `{phut}`), bố sửa được.
+- Bé tương tác bằng **nút to** + nút **🔁 Nghe lại**. Có nhân vật Suri (mascot) thể hiện trạng thái. **Không dùng micro/giọng nói đầu vào** trong luồng học.
 
-Cấu hình:
+## 9. Module Nhắc học
 
-```js
-recognition.lang = "vi-VN";
-recognition.continuous = true;
-recognition.interimResults = true;
-```
+- Lịch nhắc cấu hình riêng ở `reminders.json`, sửa ở `/admin` (tab Lịch nhắc).
+- Mỗi lời nhắc leo thang: **báo nhẹ (`notify_at`) → bắt buộc (`enforce_at`) → lặp mỗi `repeat_every_minutes`**.
+- Dùng **chung cho cả hai bé** nhưng nhắc **riêng từng bé**, và **tự tắt khi chính bé đó đã bắt đầu học** (`stop_when: study_started`). Bố thêm lời nhắc bất kỳ (đọc sách, đi ngủ…) với `stop_when: manual`.
+- Lưu ý: nhắc **bằng giọng nói, chỉ khi tab của bé đang mở** (không chạy khi đóng tab).
 
-Hiển thị realtime nội dung người dùng đang nói.
+## 10. Giao diện cho bé (máy tính bảng nằm ngang)
 
----
+- **Full màn hình, không scroll.** Bố cục 2 phần: **content bên trái** (video bài học to, xem ngay không cần full screen) + **sidebar dọc bên phải**.
+- Thứ tự sidebar (các ô **vuông**, to, nhiều icon): **ảnh bé → icon buổi → tiến độ (Bài học/Giải trí/Đọc sách) → icon trạng thái (Suri) → nút Nghe lại → nút hành động**.
+- Trạng thái tiến độ bằng màu: **đang học = xanh dương**, **đã xong = xanh lá**, chưa tới = trắng.
+- **Icon buổi đổi màu theo buổi** (sáng/chiều/tối) để bé nhận ra ngay; **nền trang cũng đổi theo buổi**. Ảnh bé hiển thị từ `public/images/tuan-khoi.png`, `tuan-khoa.png`.
+- 2 nút bấm được (Nghe lại + hành động) tách bằng đường kẻ và cách nhau để tránh nhấn nhầm.
+- Trang của bé **không có nút về trang chủ** (để bé tập trung).
 
-### 3.3. Text-to-Speech
+## 11. Đã bỏ so với MVP gốc
 
-Dùng Web Speech API để đọc phản hồi:
+- **Nhấn giữ Enter để nói / Speech-to-Text** làm luồng chính — bỏ khỏi giao diện học.
+- **Trang trợ lý hỏi–đáp bằng giọng nói** làm UI chính. Endpoint `/api/suri/ask` (gọi `claude` CLI) **vẫn còn ở backend** nhưng **không có giao diện** và không thuộc luồng học.
+- **Quiz** (sinh câu hỏi, ngưỡng đậu) và **tính phút thưởng theo điểm**.
+- **Bắt buộc cả hai bé cùng xong mới mở giải trí** → đổi sang per-bé.
+- Khóa **`chung`** cho tiến độ; Kỹ năng giờ tách **per-bé**.
+- Nút **"Đã xem xong" thủ công** cho video học thuật → thay bằng đo xem **≥ 90%**.
+- Trang **chọn bé + môn thủ công** trước đây.
 
-```js
-speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-```
+## 12. Tiêu chí hoàn thành
 
-Cấu hình:
-
-```js
-utterance.lang = "vi-VN";
-utterance.rate = 1;
-utterance.pitch = 1;
-```
-
-Nếu có voice tiếng Việt thì ưu tiên chọn voice `vi-VN`.
-
----
-
-### 3.4. YouTube iframe
-
-Khi backend trả về response dạng YouTube, frontend mở video trong iframe:
-
-```html
-<iframe
-  src="https://www.youtube.com/embed/{videoId}?autoplay=1"
-  allow="autoplay; encrypted-media"
-  allowfullscreen>
-</iframe>
-```
-
-Nếu video iframe không phát được hoặc bị chặn embed, hiển thị thông báo:
-
-```text
-Video này không xem được, bạn hãy chọn video khác.
-```
-
-Không tự động mở tab mới, không đóng trình duyệt, không dùng pywhatkit.
-
----
-
-## 4. Yêu cầu Backend Python FastAPI
-
-Tạo API:
-
-```http
-POST /api/suri/ask
-```
-
-Request:
-
-```json
-{
-  "text": "mở bài Baby Shark tiếng Việt"
-}
-```
-
-Backend sẽ gọi Claude Code CLI bằng `subprocess`.
-
-Backend không tự rule cứng ý định. Claude CLI sẽ làm toàn bộ việc:
-
-* Phân tích yêu cầu người dùng
-* Xác định intent
-* Nếu là YouTube: tạo từ khóa tìm kiếm video phù hợp
-* Nếu là hỏi đáp: tạo câu trả lời ngắn gọn cho trẻ em
-* Trả về JSON chuẩn
-
----
-
-## 5. Gọi Claude Code CLI
-
-Tạo module:
-
-```text
-backend/app/services/claude_client.py
-```
-
-Hàm chính:
-
-```python
-def ask_claude(user_text: str) -> dict:
-    ...
-```
-
-Gọi Claude CLI bằng:
-
-```python
-subprocess.run(
-    ["claude", "-p", full_prompt],
-    capture_output=True,
-    text=True,
-    encoding="utf-8",
-    timeout=30
-)
-```
-
-Nếu Claude timeout hoặc lỗi, trả về:
-
-```json
-{
-  "type": "error",
-  "text": "Xin lỗi, Suri đang bận. Bạn hỏi lại nhé."
-}
-```
-
----
-
-## 6. Prompt cho Claude CLI
-
-Claude phải luôn trả về JSON hợp lệ, không markdown, không giải thích ngoài JSON.
-
-Prompt:
-
-```text
-Bạn là bộ não của trợ lý Suri, một trợ lý giọng nói tiếng Việt dành cho trẻ em từ 5 đến 12 tuổi.
-
-Nhiệm vụ của bạn:
-1. Đọc câu nói của người dùng.
-2. Tự xác định người dùng muốn:
-   - mở video / bài hát / ca nhạc / hoạt hình / YouTube
-   - hoặc hỏi đáp / học tập / trò chuyện / trợ giúp thông thường
-3. Trả về duy nhất một JSON hợp lệ.
-
-Quy tắc an toàn:
-- Nội dung trả lời phải phù hợp trẻ em.
-- Nếu câu hỏi không phù hợp với trẻ em, từ chối nhẹ nhàng.
-- Câu trả lời tiếng Việt, ngắn gọn, tối đa 3 câu.
-- Không dùng nội dung bạo lực, người lớn, nguy hiểm.
-- Không hướng dẫn hành vi gây hại.
-
-Nếu người dùng muốn mở video, nhạc, hoạt hình, phim, bài hát, YouTube:
-Trả về JSON dạng:
-
-{
-  "type": "youtube",
-  "text": "Suri đang tìm video cho bạn.",
-  "query": "từ khóa tìm kiếm YouTube phù hợp"
-}
-
-Nếu người dùng hỏi đáp hoặc cần trợ giúp:
-Trả về JSON dạng:
-
-{
-  "type": "answer",
-  "text": "câu trả lời ngắn gọn, dễ hiểu cho trẻ em"
-}
-
-Nếu không hiểu yêu cầu:
-Trả về JSON dạng:
-
-{
-  "type": "error",
-  "text": "Suri chưa hiểu rõ, bạn nói lại nhé."
-}
-
-Câu nói của người dùng:
-"{USER_TEXT}"
-```
-
----
-
-## 7. Tìm kiếm YouTube
-
-Khi Claude trả:
-
-```json
-{
-  "type": "youtube",
-  "query": "Baby Shark tiếng Việt"
-}
-```
-
-Backend cần tìm video YouTube và trả về `videoId`.
-
-Có thể dùng thư viện Python nhẹ như `yt-dlp` hoặc package tìm kiếm YouTube phù hợp.
-
-Response cuối cùng về frontend:
-
-```json
-{
-  "type": "youtube",
-  "text": "Suri đang mở Baby Shark tiếng Việt cho bạn.",
-  "query": "Baby Shark tiếng Việt",
-  "videoId": "VIDEO_ID"
-}
-```
-
-Nếu không tìm được video:
-
-```json
-{
-  "type": "error",
-  "text": "Suri chưa tìm được video phù hợp, bạn thử nói tên video khác nhé."
-}
-```
-
----
-
-## 8. Response chuẩn của Backend
-
-### Hỏi đáp
-
-```json
-{
-  "type": "answer",
-  "text": "Cá sống dưới nước vì cá có mang để thở trong nước."
-}
-```
-
-### YouTube
-
-```json
-{
-  "type": "youtube",
-  "text": "Suri đang mở video cho bạn.",
-  "query": "Baby Shark tiếng Việt",
-  "videoId": "XqZsoesa55w"
-}
-```
-
-### Lỗi
-
-```json
-{
-  "type": "error",
-  "text": "Suri chưa nghe rõ, bạn nói lại nhé."
-}
-```
-
----
-
-## 9. Cấu trúc thư mục đề xuất
-
-```text
-suri-web/
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   ├── hooks/
-│   │   │   ├── useSpeechRecognition.js
-│   │   │   └── useSpeechSynthesis.js
-│   │   ├── components/
-│   │   │   ├── SuriStatus.jsx
-│   │   │   ├── TranscriptBox.jsx
-│   │   │   ├── AnswerBox.jsx
-│   │   │   └── YouTubePlayer.jsx
-│   │   └── api/
-│   │       └── suriApi.js
-│   ├── package.json
-│   └── vite.config.js
-│
-└── backend/
-    ├── app/
-    │   ├── main.py
-    │   ├── schemas.py
-    │   └── services/
-    │       ├── claude_client.py
-    │       └── youtube_service.py
-    ├── requirements.txt
-    └── README.md
-```
-
----
-
-## 10. Yêu cầu giao diện
-
-Giao diện đơn giản, phù hợp trẻ em:
-
-```text
-SURI
-Nhấn giữ ENTER để nói
-
-Trạng thái: Đang chờ...
-
-Bạn nói:
-"..."
-
-Suri trả lời:
-"..."
-
-[Khung phát YouTube nếu có]
-```
-
-Yêu cầu UI:
-
-* Nút hướng dẫn lớn: “Nhấn giữ Enter để nói”
-* Có màu sắc thân thiện
-* Hiển thị trạng thái rõ ràng
-* Hiển thị transcript người dùng
-* Hiển thị câu trả lời của Suri
-* Có khu vực iframe YouTube
-* Có nút dừng video
-* Có nút đọc lại câu trả lời
-
----
-
-## 11. Xử lý lỗi
-
-Frontend cần xử lý:
-
-* Trình duyệt không hỗ trợ SpeechRecognition
-* Người dùng chưa cấp quyền microphone
-* Transcript rỗng
-* Backend lỗi
-* Claude timeout
-* Không tìm thấy video
-* Video YouTube không phát được trong iframe
-
-Thông báo khi video không phát được:
-
-```text
-Video này không xem được, bạn hãy chọn video khác.
-```
-
----
-
-## 12. Tiêu chí hoàn thành MVP
-
-MVP được coi là hoàn thành khi:
-
-1. Người dùng nhấn giữ Enter để nói được tiếng Việt.
-2. Thả Enter thì transcript được gửi về backend.
-3. Backend gọi Claude Code CLI.
-4. Claude tự phân loại yêu cầu.
-5. Nếu là hỏi đáp, Suri hiển thị và đọc câu trả lời.
-6. Nếu là YouTube, Suri mở video trong iframe.
-7. Nếu video không phát được, Suri báo: “Video này không xem được, bạn hãy chọn video khác.”
-8. Không mở tab mới.
-9. Không dùng wake word.
-10. Không cần giao diện phức tạp.
-
-Suri V1.3
+1. Mỗi bé vào link riêng, học độc lập theo lịch từng buổi.
+2. Suri nói dẫn dắt ở mỗi bước; bé chỉ bấm nút.
+3. Hoàn thành video khi xem ≥ 90%; tua tới cuối không được tính.
+4. Làm xong bài tập (xác nhận) mới vào giải trí; giải trí per-bé, đếm giờ, lưu trạng thái.
+5. Nhắc học bằng giọng nói theo lịch, tự tắt khi bé bắt đầu học.
+6. Bố đặt bài hôm nay và lịch nhắc qua `/admin`; theo dõi hai bé ở `/`.
+7. Giao diện máy tính bảng nằm ngang, full màn, không scroll.

@@ -6,7 +6,7 @@ const PLAYLIST_COLORS = {
   ca_nhac:  { bg: "#fce7f3", icon: "🎵", label: "Ca nhạc" },
 };
 
-export default function VideoCard({ video, isPlaying, onClick }) {
+export default function VideoCard({ video, isPlaying, onClick, number }) {
   const { title, thumbnail_id, playlist } = video;
   const meta = PLAYLIST_COLORS[playlist] || { bg: "#f3f4f6", icon: "🎬", label: playlist };
 
@@ -16,6 +16,7 @@ export default function VideoCard({ video, isPlaying, onClick }) {
       onClick={() => onClick(video)}
       title={title}
     >
+      {number != null && <span className="video-card-num">{number}</span>}
       <div className="video-card-thumb">
         {thumbnail_id ? (
           <img

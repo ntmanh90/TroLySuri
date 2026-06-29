@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, Any
 
 
 # ── Original voice Q&A ──────────────────────────────────────────────────────
@@ -15,120 +15,141 @@ class AskResponse(BaseModel):
     videoId: Optional[str] = None
 
 
-# ── Session / Dashboard ──────────────────────────────────────────────────────
+# ── Dashboard ────────────────────────────────────────────────────────────────
 
-class ChildStatus(BaseModel):
+class SubjectProgress(BaseModel):
+    subject: str
+    label: str
+    planned_number: int      # số bài hôm nay (1-based)
+    completed_number: int    # số bài đã hoàn thành (0 = chưa)
+    total: int
+
+
+class SessionStatus(BaseModel):
+    session: str                 # morning | afternoon | evening
+    session_label: str           # Buổi sáng | Buổi chiều | Buổi tối
+    is_current: bool             # có phải buổi đang diễn ra theo giờ không
+    started: bool                # đã bấm Bắt đầu chưa (started_at != null)
+    done: bool                   # step_index >= tổng số bước
+    step_index: int
+    total_steps: int
+    current_step_label: str      # tên bước đang làm, vd "Học Toán" ("" nếu đã xong)
+    status_label: str            # "Chưa bắt đầu" | "Đang học · Học Toán (2/4)" | "Đã xong"
+    steps: list[dict]            # [{type, subject?, label}] — label là tên bước
+
+
+class DashboardChild(BaseModel):
     child: str
     label: str
     grade: int
-    subjects_done: dict[str, bool]
-    topic_indices: dict[str, int]
-
-
-class SessionStatusResponse(BaseModel):
-    session: str            # "morning" | "afternoon" | "evening"
+    session: str
     session_label: str
-    subjects: list[str]
-    is_after_cutoff: bool
-    khoi: ChildStatus
-    khoa: ChildStatus
+    step_index: int
+    current_step_label: str
+    started: bool
     entertainment_unlocked: bool
-    entertainment_minutes: Optional[int] = None
+    subjects: list[SubjectProgress]
+    sessions: list[SessionStatus]
 
 
-# ── Lesson / Video ───────────────────────────────────────────────────────────
-
-class TopicVideoResponse(BaseModel):
+class ReminderLogEntry(BaseModel):
+    time: str
     child: str
-    subject: str
-    topic_id: str
-    topic_name: str
-    learning_goal: str
-    video_url: Optional[str] = None
-    video_id: Optional[str] = None
-    embed_url: Optional[str] = None
-    index: int
-    total: int
-
-
-class LessonWatchedRequest(BaseModel):
-    child: str
-    subject: str
-    topic_id: str
-
-
-class LessonWatchedResponse(BaseModel):
-    ok: bool
+    child_label: str
+    session: str
+    case: str
+    case_label: str
+    count: Optional[int] = None
     message: str
-    topic_advanced: bool = False
+
+
+class DashboardResponse(BaseModel):
+    session: str
+    session_label: str
+    is_after_cutoff: bool
+    children: list[DashboardChild]
+    reminder_log: list[ReminderLogEntry] = []
+
+
+# ── Step engine ──────────────────────────────────────────────────────────────
+
+class StepCurrentResponse(BaseModel):
+    child: str
+    session: str
+    session_label: str
+    step_index: int
+    total_steps: int
+    type: str                       # lesson | homework | entertainment | reading | done
+    label: Optional[str] = None
+    subject: Optional[str] = None
+    subject_label: Optional[str] = None
+    minutes: Optional[int] = None
+    min_minutes: Optional[int] = None
+    prompt: Optional[str] = None
+    video: Optional[dict] = None     # với type=lesson
+    started_at: Optional[str] = None # với type=entertainment (mốc bắt đầu đếm giờ)
     entertainment_unlocked: bool = False
-    entertainment_minutes: Optional[int] = None
+    all_done: bool = False
+    is_first_lesson: bool = False    # bước học đầu của phiên (để đánh dấu started)
 
 
-# ── Quiz ─────────────────────────────────────────────────────────────────────
-
-class QuizGenerateRequest(BaseModel):
+class ChildActionRequest(BaseModel):
     child: str
-    subject: str
-    topic_id: str
 
 
-class QuizQuestion(BaseModel):
-    stem: str
-    options: list[str]
-    correct_index: int
-    hint: str
+class StepActionResponse(BaseModel):
+    ok: bool
+    step_index: int
+    entertainment_unlocked: bool = False
+    all_done: bool = False
 
 
-class QuizGenerateResponse(BaseModel):
-    child: str
-    subject: str
+# ── Lessons / lesson plan ────────────────────────────────────────────────────
+
+class LessonListItem(BaseModel):
+    number: int                      # 1-based
     topic_id: str
     topic_name: str
-    questions: list[QuizQuestion]
+    learning_goal: str = ""
+    completed: bool = False
+    is_today: bool = False
 
 
-class QuizSubmitRequest(BaseModel):
+class LessonListResponse(BaseModel):
     child: str
     subject: str
-    topic_id: str
-    first_attempt_answers: list[int]    # chosen index on first attempt, per question
-
-
-class QuizSubmitResponse(BaseModel):
-    child: str
-    correct: int
+    subject_label: str
+    planned_number: int
+    completed_number: int
     total: int
-    passed_session: bool
-    passed_topic: bool
-    session_key: str
-    subject_key: str
-    entertainment_unlocked: bool
-    entertainment_minutes: Optional[int] = None
+    items: list[LessonListItem]
 
 
-# ── Progress ─────────────────────────────────────────────────────────────────
-
-class ProgressResponse(BaseModel):
+class LessonPlanRequest(BaseModel):
     child: str
-    topic_indices: dict[str, int]
-    total_sessions: int
-    sessions_passed: int
-    topics_passed: int
+    subject: str
+    number: int                      # 1-based số bài bố đặt cho hôm nay
+
+
+# ── Reminders ────────────────────────────────────────────────────────────────
+
+class RemindersConfig(BaseModel):
+    sessions: dict[str, Any]
+
+
+class RemindAckRequest(BaseModel):
+    child: str
+    session: str
+    case: str
 
 
 # ── Entertainment ─────────────────────────────────────────────────────────────
 
-class VideoItem(BaseModel):
-    video_id: Optional[str] = None
-    title: Optional[str] = None
-    url: Optional[str] = None
-
-
 class EntertainmentStatusResponse(BaseModel):
     unlocked: bool
     minutes: Optional[int] = None
-    music_only: bool           # True when after session cutoff
+    music_only: bool
+    started_at: Optional[str] = None
     message: str
 
 
@@ -141,11 +162,55 @@ class EntertainmentVideosResponse(BaseModel):
 class RandomVideoItem(BaseModel):
     item_id: str
     title: str
-    thumbnail_id: Optional[str] = None     # source_entry_video_id → YouTube thumbnail
-    embed_src: str                          # embed_playlist_url or video embed URL
+    thumbnail_id: Optional[str] = None
+    embed_src: str
     playlist: str
 
 
 class RandomVideosResponse(BaseModel):
     child: str
     videos: list[RandomVideoItem]
+
+
+# ── Entertainment topics (kho do bố/mẹ tạo) ───────────────────────────────────
+
+class EntVideo(BaseModel):
+    id: str
+    number: int
+    youtube_id: str
+    url: str
+    title: str
+    thumbnail: str
+
+
+class EntTopic(BaseModel):
+    id: str
+    number: int
+    name: str
+    image: str = ""
+    video_count: int
+    videos: list[EntVideo]
+
+
+class EntTopicsResponse(BaseModel):
+    child: str
+    topics: list[EntTopic]
+
+
+class AddVideoRequest(BaseModel):
+    url: str
+
+
+class VoiceSelectRequest(BaseModel):
+    child: str
+    level: str                       # "topics" | "videos"
+    topic_id: Optional[str] = None   # bắt buộc khi level="videos"
+    text: str
+
+
+class VoiceSelectResponse(BaseModel):
+    action: str                      # "select" | "back" | "unknown"
+    number: Optional[int] = None
+    target_id: Optional[str] = None
+    target_name: Optional[str] = None
+    text: str

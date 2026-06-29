@@ -1,42 +1,65 @@
+import asyncio
+import json
+import secrets
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Body
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.logger import get_logger, setup_logging
 from app.schemas import (
     AskRequest, AskResponse,
-    SessionStatusResponse, ChildStatus,
-    TopicVideoResponse,
-    LessonWatchedRequest, LessonWatchedResponse,
-    QuizGenerateRequest, QuizGenerateResponse, QuizQuestion,
-    QuizSubmitRequest, QuizSubmitResponse,
-    ProgressResponse,
+    DashboardResponse, DashboardChild, SubjectProgress, SessionStatus,
+    StepCurrentResponse, ChildActionRequest, StepActionResponse,
+    LessonListResponse, LessonListItem, LessonPlanRequest,
+    RemindersConfig, RemindAckRequest, ReminderLogEntry,
     EntertainmentStatusResponse, EntertainmentVideosResponse,
     RandomVideoItem, RandomVideosResponse,
+    EntTopic, EntTopicsResponse, AddVideoRequest, VoiceSelectRequest, VoiceSelectResponse,
 )
+from app.services import claude_client
 from app.services.claude_client import ask_claude
+from app.services import youtube_service
 from app.services.youtube_service import search_youtube
 from app.services import csv_loader
 from app.services import progress_service as ps
 from app.services import session_service as ss
 from app.services import video_service as vs
-from app.services import quiz_service as qs
 from app.services import entertainment_service as es
+from app.services import entertainment_topics_service as ets
+from app.services import reminder_service as rs
+from app.services import reminder_log_service as rl
+from app.services import reminder_scheduler
+from app.services import kiosk_service
 
 log = get_logger()
+
+DATA_DIR = Path(__file__).parent.parent / "data"
+UPLOADS_DIR = DATA_DIR / "uploads"
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     setup_logging()
     log.info("Khoi dong Suri API...")
+    ss.load_schedule()
     csv_loader.load_all()
-    log.info("CSV data loaded OK")
+    log.info("CSV + schedule loaded OK")
+    reminder_task = asyncio.create_task(reminder_scheduler.run_loop())
+    kiosk_task = asyncio.create_task(kiosk_service.run_loop())
     yield
+    for task in (reminder_task, kiosk_task):
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+    kiosk_service.shutdown()
 
 
-app = FastAPI(title="Suri API", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="Suri API", version="3.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -45,12 +68,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Ảnh chủ đề giải trí do bố/mẹ tải lên (phục vụ qua proxy /api của Vite)
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/api/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+
 
 # ── Health ───────────────────────────────────────────────────────────────────
 
 @app.get("/")
 def root():
-    return {"message": "Suri API v2 dang chay"}
+    return {"message": "Suri API v3 dang chay"}
 
 
 # ── Original voice Q&A ───────────────────────────────────────────────────────
@@ -58,338 +85,364 @@ def root():
 @app.post("/api/suri/ask", response_model=AskResponse)
 def ask(request: AskRequest):
     text = request.text.strip()
-    log.info("--- Yeu cau moi ---")
-    log.info(f"[1] Nhan text: \"{text}\"")
+    log.info(f"--- Yeu cau moi --- text=\"{text}\"")
 
     if not text:
-        log.warning("[!] Text rong, tra loi ngay")
         return AskResponse(type="error", text="Suri chưa nghe rõ, bạn nói lại nhé.")
 
-    log.info("[2] Gui sang Claude CLI de phan tich...")
     claude_result = ask_claude(text)
-    log.info(f"[3] Claude tra ve: {claude_result}")
-
     response_type = claude_result.get("type", "error")
-    response_text = claude_result.get("text", "Suri gap loi.")
+    response_text = claude_result.get("text", "Suri gặp lỗi.")
 
     if response_type == "youtube":
         query = claude_result.get("query", text)
-        log.info(f"[4] Intent = youtube | query = \"{query}\"")
-        log.info("[5] Tim video tren YouTube...")
         video_id = search_youtube(query)
-
         if video_id:
-            log.info(f"[6] Tim duoc video: {video_id}")
             return AskResponse(type="youtube", text=response_text, query=query, videoId=video_id)
-        else:
-            log.warning("[6] Khong tim duoc video phu hop")
-            return AskResponse(type="error", text="Suri chưa tìm được video phù hợp, bạn thử nói tên video khác nhé.")
+        return AskResponse(type="error", text="Suri chưa tìm được video phù hợp, bạn thử nói tên video khác nhé.")
 
-    log.info(f"[4] Intent = {response_type} | Tra loi: \"{response_text}\"")
     return AskResponse(type=response_type, text=response_text)
 
 
-# ── Session / Dashboard ──────────────────────────────────────────────────────
+# ── Helpers ──────────────────────────────────────────────────────────────────
 
-@app.get("/api/session/current", response_model=SessionStatusResponse)
-def get_session_current():
+def _validate_child(child: str):
+    if child not in ss.CHILDREN:
+        raise HTTPException(404, detail=f"Unknown child: {child}")
+
+
+def _step_label(step: dict) -> str:
+    t = step.get("type")
+    if t == "lesson":
+        return f"Học {ss.get_subject_label(step.get('subject', ''))}"
+    if t == "homework":
+        return step.get("label", "Làm bài tập")
+    if t == "break":
+        return step.get("label", "Giờ nghỉ")
+    if t == "entertainment":
+        return "Giải trí"
+    if t == "reading":
+        return step.get("label", "Đọc sách")
+    return "Hoàn thành"
+
+
+def _first_lesson_index(session: str) -> int | None:
+    for i, s in enumerate(ss.get_session_steps(session)):
+        if s.get("type") == "lesson":
+            return i
+    return None
+
+
+def _build_step(child: str, session: str) -> StepCurrentResponse:
+    steps = ss.get_session_steps(session)
+    state = ps.get_step_state(child, session)
+    idx = state.get("step_index", 0)
+    unlocked = ps.is_entertainment_unlocked(child, session)
+    base = dict(
+        child=child, session=session, session_label=ss.get_session_label(session),
+        step_index=idx, total_steps=len(steps), entertainment_unlocked=unlocked,
+    )
+
+    if idx >= len(steps):
+        return StepCurrentResponse(type="done", all_done=True, label="Xong rồi!", **base)
+
+    step = steps[idx]
+    t = step.get("type")
+    resp = StepCurrentResponse(type=t, label=_step_label(step), **base)
+
+    if t == "lesson":
+        subject = step.get("subject", "")
+        planned = ps.get_planned_index(child, subject)
+        resp.subject = subject
+        resp.subject_label = ss.get_subject_label(subject)
+        resp.video = vs.get_current_topic_video(child, subject, planned)
+        resp.is_first_lesson = (idx == _first_lesson_index(session))
+    elif t == "homework":
+        resp.minutes = step.get("minutes")
+        resp.min_minutes = step.get("min_minutes", 0)
+        resp.prompt = step.get("prompt", "")
+        resp.started_at = ps.ensure_step_started(child, session)
+    elif t == "break":
+        resp.minutes = step.get("minutes")
+        resp.started_at = ps.ensure_step_started(child, session)
+    elif t == "entertainment":
+        resp.minutes = step.get("minutes")
+        resp.started_at = ps.ensure_step_started(child, session)
+    elif t == "reading":
+        resp.minutes = step.get("minutes")
+        resp.started_at = ps.ensure_step_started(child, session)
+
+    return resp
+
+
+def _subject_progress_list(child: str) -> list[SubjectProgress]:
+    out = []
+    for subj in ps.SUBJECTS:
+        plan = ps.get_topic_plan(child, subj)
+        total = len(csv_loader.get_topics(child, subj))
+        out.append(SubjectProgress(
+            subject=subj,
+            label=ss.get_subject_label(subj),
+            planned_number=plan.get("planned", 0) + 1,
+            completed_number=plan.get("completed", -1) + 1,
+            total=total,
+        ))
+    return out
+
+
+def _session_status_list(child: str, current_session: str) -> list[SessionStatus]:
+    """Tình trạng học hôm nay của bé theo từng buổi (sáng/chiều/tối)."""
+    out = []
+    for session in ps.SESSIONS:
+        steps = ss.get_session_steps(session)
+        state = ps.get_step_state(child, session)
+        idx = state.get("step_index", 0)
+        started = ps.is_session_started(child, session)
+        done = idx >= len(steps)
+        cur_label = _step_label(steps[idx]) if idx < len(steps) else ""
+        if done:
+            status_label = "Đã xong"
+        elif started or idx > 0:
+            status_label = f"Đang học · {cur_label} ({idx + 1}/{len(steps)})"
+        else:
+            status_label = "Chưa bắt đầu"
+        out.append(SessionStatus(
+            session=session,
+            session_label=ss.get_session_label(session),
+            is_current=(session == current_session),
+            started=started,
+            done=done,
+            step_index=idx,
+            total_steps=len(steps),
+            current_step_label=cur_label,
+            status_label=status_label,
+            steps=[
+                {"type": s["type"], "subject": s.get("subject"), "label": _step_label(s)}
+                for s in steps
+            ],
+        ))
+    return out
+
+
+# ── Dashboard ────────────────────────────────────────────────────────────────
+
+@app.get("/api/dashboard", response_model=DashboardResponse)
+def dashboard():
     session = ss.get_current_session()
-    session_info = ss.SESSIONS[session]
-    after_cutoff = ss.is_after_cutoff(session)
-
-    def child_status(child: str) -> ChildStatus:
-        cfg = ss.CHILD_CONFIG[child]
-        subjects = ss.get_session_subjects(session)
-        session_data = ps.get_session_status(session)
-
-        done_map: dict[str, bool] = {}
-        for subj in subjects:
-            if subj == "toan":
-                done_map[subj] = session_data.get("math_done", {}).get(child, False)
-            elif subj == "tieng_viet":
-                done_map[subj] = session_data.get("viet_done", {}).get(child, False)
-            elif subj == "tieng_anh":
-                done_map[subj] = session_data.get("english_done", {}).get(child, False)
-            elif subj == "ky_nang":
-                done_map[subj] = session_data.get("comm_done", False)
-
-        topic_indices: dict[str, int] = {}
-        for subj in ["toan", "tieng_viet", "tieng_anh"]:
-            topic_indices[subj] = ps.get_topic_index(child, subj)
-        if child == "khoi":
-            topic_indices["ky_nang"] = ps.get_topic_index("chung", "ky_nang")
-
-        return ChildStatus(
+    children = []
+    for child in ss.CHILDREN:
+        cfg = ss.get_child_config(child)
+        state = ps.get_step_state(child, session)
+        steps = ss.get_session_steps(session)
+        idx = state.get("step_index", 0)
+        cur_label = _step_label(steps[idx]) if idx < len(steps) else "Đã xong buổi học"
+        children.append(DashboardChild(
             child=child,
             label=cfg["label"],
             grade=cfg["grade"],
-            subjects_done=done_map,
-            topic_indices=topic_indices,
-        )
-
-    unlocked, minutes = ps.is_entertainment_unlocked(session)
-
-    return SessionStatusResponse(
+            session=session,
+            session_label=ss.get_session_label(session),
+            step_index=idx,
+            current_step_label=cur_label,
+            started=ps.is_session_started(child, session),
+            entertainment_unlocked=ps.is_entertainment_unlocked(child, session),
+            subjects=_subject_progress_list(child),
+            sessions=_session_status_list(child, session),
+        ))
+    return DashboardResponse(
         session=session,
-        session_label=session_info["label"],
-        subjects=ss.get_session_subjects(session),
-        is_after_cutoff=after_cutoff,
-        khoi=child_status("khoi"),
-        khoa=child_status("khoa"),
-        entertainment_unlocked=unlocked,
-        entertainment_minutes=minutes if minutes else None,
+        session_label=ss.get_session_label(session),
+        is_after_cutoff=ss.is_after_cutoff(session),
+        children=children,
+        reminder_log=[ReminderLogEntry(**e) for e in rl.get_today_entries()],
     )
 
 
-# ── Lesson / Video ───────────────────────────────────────────────────────────
+# ── Step engine ──────────────────────────────────────────────────────────────
 
-@app.get("/api/topic/current/{child}/{subject}", response_model=TopicVideoResponse)
-def get_current_topic(child: str, subject: str):
-    actual_child = "chung" if subject == "ky_nang" else child
-    index = ps.get_topic_index(actual_child, subject)
-    data = vs.get_current_topic_video(actual_child, subject, index)
-    if not data:
-        raise HTTPException(404, detail=f"No topic found for {child}/{subject}")
-    data["child"] = child
-    data["subject"] = subject
-    return TopicVideoResponse(**data)
-
-
-@app.get("/api/video/{child}/{subject}/{topic_id}", response_model=TopicVideoResponse)
-def get_video(child: str, subject: str, topic_id: str):
-    actual_child = "chung" if subject == "ky_nang" else child
-    index = ps.get_topic_index(actual_child, subject)
-    data = vs.get_lesson_video(actual_child, subject, topic_id)
-    if not data:
-        raise HTTPException(404, detail=f"Video not found: {topic_id}")
-    data["child"] = child
-    data["subject"] = subject
-    data["index"] = index
-    data["total"] = len(csv_loader.get_topics(actual_child, subject))
-    return TopicVideoResponse(**data)
-
-
-@app.post("/api/lesson/watched", response_model=LessonWatchedResponse)
-def lesson_watched(req: LessonWatchedRequest):
-    actual_child = "chung" if req.subject == "ky_nang" else req.child
+@app.get("/api/step/current/{child}", response_model=StepCurrentResponse)
+def step_current(child: str):
+    _validate_child(child)
     session = ss.get_current_session()
-    subject_key = _subject_to_key(req.subject)
+    return _build_step(child, session)
 
-    log.info(f"Lesson watched: {req.child}/{req.subject}/{req.topic_id} | session={session}")
 
-    # Đánh dấu môn đã học xong cho bé này
-    ps.mark_subject_done(session, subject_key, req.child, score=0)
+@app.post("/api/step/start", response_model=StepActionResponse)
+def step_start(req: ChildActionRequest):
+    _validate_child(req.child)
+    session = ss.get_current_session()
+    ps.mark_session_started(req.child, session)
+    state = ps.get_step_state(req.child, session)
+    return StepActionResponse(ok=True, step_index=state.get("step_index", 0))
 
-    # Tự động chuyển sang bài tiếp theo
-    ps.advance_topic(actual_child, req.subject)
-    topic_advanced = True
 
-    # Ghi lịch sử
-    ps.add_history({
-        "child": req.child,
-        "subject": req.subject,
-        "topic_id": req.topic_id,
-        "watched": True,
-    })
+@app.post("/api/step/complete", response_model=StepActionResponse)
+def step_complete(req: ChildActionRequest):
+    _validate_child(req.child)
+    session = ss.get_current_session()
+    steps = ss.get_session_steps(session)
+    state = ps.get_step_state(req.child, session)
+    idx = state.get("step_index", 0)
 
-    # Kiểm tra mở khoá giải trí
-    unlocked, minutes = ps.is_entertainment_unlocked(session)
-    log.info(f"After watch: entertainment_unlocked={unlocked} minutes={minutes}")
+    if idx < len(steps):
+        step = steps[idx]
+        t = step.get("type")
+        if t == "lesson":
+            subject = step.get("subject", "")
+            ps.mark_lesson_completed(req.child, subject)
+            ps.add_history({"child": req.child, "subject": subject, "session": session, "watched": True})
+        elif t == "homework":
+            ps.set_homework_confirmed(req.child, session)
+        ps.advance_step(req.child, session)
 
-    return LessonWatchedResponse(
+    new_state = ps.get_step_state(req.child, session)
+    new_idx = new_state.get("step_index", 0)
+
+    return StepActionResponse(
         ok=True,
-        message="Đã ghi nhận xem xong!",
-        topic_advanced=topic_advanced,
-        entertainment_unlocked=unlocked,
-        entertainment_minutes=minutes if minutes else None,
+        step_index=new_idx,
+        entertainment_unlocked=ps.is_entertainment_unlocked(req.child, session),
+        all_done=new_idx >= len(steps),
     )
 
 
-# ── Quiz ─────────────────────────────────────────────────────────────────────
+# ── Lessons / lesson plan ────────────────────────────────────────────────────
 
-@app.post("/api/quiz/generate", response_model=QuizGenerateResponse)
-def quiz_generate(req: QuizGenerateRequest):
-    actual_child = "chung" if req.subject == "ky_nang" else req.child
-    cfg = ss.get_child_config(actual_child)
-    count = cfg["question_count"]
-    grade = ss.CHILD_CONFIG[req.child]["grade"]
-
-    topic = csv_loader.get_topic_by_id(actual_child, req.subject, req.topic_id)
-    if not topic:
-        # Fallback: use topic name from current index
-        idx = ps.get_topic_index(actual_child, req.subject)
-        topic = csv_loader.get_topic_at_index(actual_child, req.subject, idx)
-
-    if not topic:
-        raise HTTPException(404, detail="Topic not found")
-
-    topic_name = topic.get("topic_name", req.topic_id)
-    learning_goal = topic.get("learning_goal", "")
-
-    log.info(f"Generating quiz: {req.child}/{req.subject} | {count}q | topic={topic_name}")
-    raw_questions = qs.generate_quiz(topic_name, learning_goal, grade, count)
-
-    if not raw_questions:
-        raise HTTPException(500, detail="Claude failed to generate quiz")
-
-    questions = [
-        QuizQuestion(
-            stem=q.get("stem", ""),
-            options=q.get("options", []),
-            correct_index=q.get("correct_index", 0),
-            hint=q.get("hint", ""),
+@app.get("/api/lessons/{child}/{subject}", response_model=LessonListResponse)
+def lessons(child: str, subject: str):
+    _validate_child(child)
+    topics = csv_loader.get_topics(child, subject)
+    plan = ps.get_topic_plan(child, subject)
+    planned = plan.get("planned", 0)
+    completed = plan.get("completed", -1)
+    items = [
+        LessonListItem(
+            number=i + 1,
+            topic_id=t.get("topic_id", ""),
+            topic_name=t.get("topic_name", ""),
+            learning_goal=t.get("learning_goal", ""),
+            completed=(i <= completed),
+            is_today=(i == planned),
         )
-        for q in raw_questions
+        for i, t in enumerate(topics)
     ]
-
-    return QuizGenerateResponse(
-        child=req.child,
-        subject=req.subject,
-        topic_id=req.topic_id,
-        topic_name=topic_name,
-        questions=questions,
+    return LessonListResponse(
+        child=child, subject=subject, subject_label=ss.get_subject_label(subject),
+        planned_number=planned + 1, completed_number=completed + 1,
+        total=len(topics), items=items,
     )
 
 
-@app.post("/api/quiz/submit", response_model=QuizSubmitResponse)
-def quiz_submit(req: QuizSubmitRequest):
-    actual_child = "chung" if req.subject == "ky_nang" else req.child
-    cfg = ss.get_child_config(actual_child)
-
-    topic = csv_loader.get_topic_by_id(actual_child, req.subject, req.topic_id)
-    topic_name = topic.get("topic_name", req.topic_id) if topic else req.topic_id
-
-    # Score first-attempt answers (compare against questions from cache if available,
-    # but since we don't cache questions server-side, trust the submitted count)
-    correct = sum(1 for a in req.first_attempt_answers if a >= 0)  # -1 = wrong first try
-    total = len(req.first_attempt_answers)
-
-    passed_session = correct >= cfg["session_pass"]
-    passed_topic = correct >= cfg["topic_pass"]
-
-    session = ss.get_current_session()
-    subject_key = _subject_to_key(req.subject)
-
-    # Update progress
-    score_value = correct
-    ps.mark_subject_done(session, subject_key, req.child, score=score_value)
-
-    if passed_topic:
-        ps.advance_topic(actual_child, req.subject)
-
-    ps.add_history({
-        "child": req.child,
-        "subject": req.subject,
-        "topic_id": req.topic_id,
-        "topic_name": topic_name,
-        "correct": correct,
-        "total": total,
-        "session_completed": passed_session,
-        "topic_passed": passed_topic,
-    })
-
-    unlocked, minutes = ps.is_entertainment_unlocked(session)
-
-    log.info(f"Quiz submit: {req.child}/{req.subject} | {correct}/{total} | passed_session={passed_session} | unlocked={unlocked}")
-
-    return QuizSubmitResponse(
-        child=req.child,
-        correct=correct,
-        total=total,
-        passed_session=passed_session,
-        passed_topic=passed_topic,
-        session_key=session,
-        subject_key=subject_key,
-        entertainment_unlocked=unlocked,
-        entertainment_minutes=minutes if minutes else None,
-    )
+@app.post("/api/lesson-plan", response_model=LessonListResponse)
+def set_lesson_plan(req: LessonPlanRequest):
+    _validate_child(req.child)
+    total = len(csv_loader.get_topics(req.child, req.subject))
+    if total == 0:
+        raise HTTPException(404, detail="No lessons for this subject")
+    index = max(0, min(req.number - 1, total - 1))  # 1-based → 0-based, kẹp biên
+    ps.set_planned_index(req.child, req.subject, index)
+    return lessons(req.child, req.subject)
 
 
-def _subject_to_key(subject: str) -> str:
-    mapping = {
-        "toan": "math_done",
-        "tieng_viet": "viet_done",
-        "tieng_anh": "english_done",
-        "ky_nang": "comm_done",
-    }
-    return mapping.get(subject, "math_done")
+# ── Schedule / voice scripts ─────────────────────────────────────────────────
+
+@app.get("/api/schedule")
+def get_schedule():
+    return ss.get_schedule()
 
 
-# ── Progress ─────────────────────────────────────────────────────────────────
+@app.post("/api/schedule")
+def save_schedule(body: dict = Body(...)):
+    ss.save_schedule(body)
+    return ss.get_schedule()
 
-@app.get("/api/progress/{child}", response_model=ProgressResponse)
-def get_progress(child: str):
-    summary = ps.get_progress_summary(child)
-    return ProgressResponse(**summary)
+
+@app.get("/api/voice-scripts")
+def get_voice_scripts():
+    path = DATA_DIR / "voice_scripts.json"
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        log.error(f"Error loading voice_scripts.json: {e}")
+        return {}
+
+
+# ── Reminders ────────────────────────────────────────────────────────────────
+
+@app.get("/api/reminders")
+def get_reminders():
+    return rs.get_config()
+
+
+@app.post("/api/reminders")
+def save_reminders(cfg: RemindersConfig):
+    rs.save_config({"sessions": cfg.sessions})
+    return {"ok": True, **rs.get_config()}
+
+
+@app.get("/api/remind/current/{child}")
+def remind_current(child: str):
+    """Lời nhắc đang đến hạn để hiển thị ngay trên trang của bé (tôn trọng cap + hoãn)."""
+    _validate_child(child)
+    return reminder_scheduler.active_for(child) or {}
+
+
+@app.post("/api/remind/ack")
+def remind_ack(req: RemindAckRequest):
+    """Bé bấm xác nhận → tạm hoãn lần nhắc kế tiếp."""
+    _validate_child(req.child)
+    reminder_scheduler.acknowledge(req.child, req.session, req.case)
+    return {"ok": True}
+
+
+@app.post("/api/remind/done")
+def remind_done():
+    """Trang /remind báo đã đọc xong lời nhắc → đóng cửa sổ nhắc."""
+    reminder_scheduler.on_remind_done()
+    return {"ok": True}
 
 
 # ── Entertainment ─────────────────────────────────────────────────────────────
 
-@app.get("/api/entertainment/status", response_model=EntertainmentStatusResponse)
-def entertainment_status():
+@app.get("/api/entertainment/status/{child}", response_model=EntertainmentStatusResponse)
+def entertainment_status(child: str):
+    _validate_child(child)
     session = ss.get_current_session()
-    unlocked, minutes = ps.is_entertainment_unlocked(session)
+    unlocked = ps.is_entertainment_unlocked(child, session)
     after_cutoff = ss.is_after_cutoff(session)
 
     if not unlocked:
         return EntertainmentStatusResponse(
-            unlocked=False,
-            minutes=None,
-            music_only=after_cutoff,
-            message="Hai bé cần hoàn thành bài học trước.",
+            unlocked=False, minutes=None, music_only=after_cutoff,
+            message="Con cần hoàn thành bài học trước nhé.",
         )
+
+    state = ps.get_step_state(child, session)
+    steps = ss.get_session_steps(session)
+    idx = state.get("step_index", 0)
+    minutes = steps[idx].get("minutes") if idx < len(steps) and steps[idx].get("type") == "entertainment" else None
 
     if after_cutoff:
         return EntertainmentStatusResponse(
-            unlocked=True,
-            minutes=None,
-            music_only=True,
+            unlocked=True, minutes=minutes, music_only=True,
+            started_at=state.get("step_started_at"),
             message="Đã qua giờ xem, chỉ nghe nhạc thôi nhé.",
         )
 
     return EntertainmentStatusResponse(
-        unlocked=True,
-        minutes=minutes,
-        music_only=False,
-        message=f"Hai bé có {minutes} phút giải trí!",
-    )
-
-
-@app.get("/api/entertainment/videos/{child}", response_model=EntertainmentVideosResponse)
-def entertainment_videos(child: str):
-    session = ss.get_current_session()
-    after_cutoff = ss.is_after_cutoff(session)
-
-    if after_cutoff:
-        videos = es.get_music_playlist()
-        playlist_type = "music"
-    else:
-        videos = es.get_entertainment_playlist(child)
-        playlist_type = "entertainment"
-
-    return EntertainmentVideosResponse(
-        child=child,
-        playlist_type=playlist_type,
-        videos=videos,
-    )
-
-
-@app.get("/api/entertainment/music", response_model=EntertainmentVideosResponse)
-def entertainment_music():
-    videos = es.get_music_playlist()
-    return EntertainmentVideosResponse(
-        child="chung",
-        playlist_type="music",
-        videos=videos,
+        unlocked=True, minutes=minutes, music_only=False,
+        started_at=state.get("step_started_at"),
+        message=f"Con có {minutes} phút giải trí!" if minutes else "Giờ giải trí!",
     )
 
 
 @app.get("/api/entertainment/random-videos/{child}", response_model=RandomVideosResponse)
 def entertainment_random_videos(child: str, count: int = 12):
+    _validate_child(child)
     raw = es.get_random_videos(child, count)
     items = []
     for v in raw:
-        # Build embed src: prefer embed_playlist_url, fallback to playlist_id, then direct_video_url
         embed_src = (
             v.get("embed_playlist_url", "")
             or (f"https://www.youtube.com/embed/videoseries?list={v['playlist_id']}&autoplay=1"
@@ -413,6 +466,13 @@ def entertainment_random_videos(child: str, count: int = 12):
     return RandomVideosResponse(child=child, videos=items)
 
 
+@app.get("/api/entertainment/music", response_model=EntertainmentVideosResponse)
+def entertainment_music():
+    return EntertainmentVideosResponse(
+        child="chung", playlist_type="music", videos=es.get_music_playlist(),
+    )
+
+
 def _extract_video_id_simple(url: str) -> str:
     if not url:
         return ""
@@ -421,3 +481,98 @@ def _extract_video_id_simple(url: str) -> str:
     if "youtu.be/" in url:
         return url.split("youtu.be/")[-1].split("?")[0]
     return ""
+
+
+# ── Entertainment topics (kho do bố/mẹ tạo) ───────────────────────────────────
+
+def _validate_bucket(bucket: str):
+    """Ngăn lưu chủ đề: khoi / khoa / all (kho dùng chung)."""
+    if bucket not in ets.BUCKETS:
+        raise HTTPException(404, detail=f"Unknown bucket: {bucket}")
+
+
+@app.get("/api/entertainment/topics/{bucket}", response_model=EntTopicsResponse)
+def ent_topics(bucket: str):
+    """Quản lý (admin): danh sách chủ đề của MỘT ngăn (khoi/khoa/all)."""
+    _validate_bucket(bucket)
+    return EntTopicsResponse(child=bucket, topics=ets.get_topics(bucket))
+
+
+@app.get("/api/entertainment/browse/{child}", response_model=EntTopicsResponse)
+def ent_browse(child: str):
+    """Góc nhìn của BÉ: kho chung ("all") + kho riêng, gộp & đánh số liền mạch."""
+    _validate_child(child)
+    return EntTopicsResponse(child=child, topics=ets.get_topics_for_child(child))
+
+
+@app.post("/api/entertainment/topics/{bucket}", response_model=EntTopic)
+async def ent_topic_create(bucket: str, name: str = Form(...), image: UploadFile | None = File(None)):
+    _validate_bucket(bucket)
+    image_url = ""
+    if image is not None and image.filename:
+        ext = Path(image.filename).suffix.lower() or ".png"
+        fname = f"{secrets.token_hex(6)}{ext}"
+        dest = UPLOADS_DIR / fname
+        with open(dest, "wb") as f:
+            f.write(await image.read())
+        image_url = f"/api/uploads/{fname}"
+    return ets.add_topic(bucket, name, image_url)
+
+
+@app.delete("/api/entertainment/topics/{bucket}/{topic_id}")
+def ent_topic_delete(bucket: str, topic_id: str):
+    _validate_bucket(bucket)
+    if not ets.delete_topic(bucket, topic_id):
+        raise HTTPException(404, detail="Topic not found")
+    return {"ok": True}
+
+
+@app.post("/api/entertainment/topics/{bucket}/{topic_id}/videos")
+def ent_video_add(bucket: str, topic_id: str, req: AddVideoRequest):
+    _validate_bucket(bucket)
+    meta = youtube_service.fetch_video_meta(req.url)
+    if not meta.get("youtube_id"):
+        raise HTTPException(400, detail="Link YouTube không hợp lệ")
+    video = ets.add_video(bucket, topic_id, req.url, meta["title"], meta["youtube_id"])
+    if video is None:
+        raise HTTPException(404, detail="Topic not found")
+    return video
+
+
+@app.delete("/api/entertainment/topics/{bucket}/{topic_id}/videos/{video_id}")
+def ent_video_delete(bucket: str, topic_id: str, video_id: str):
+    _validate_bucket(bucket)
+    if not ets.delete_video(bucket, topic_id, video_id):
+        raise HTTPException(404, detail="Video not found")
+    return {"ok": True}
+
+
+@app.post("/api/entertainment/voice-select", response_model=VoiceSelectResponse)
+def ent_voice_select(req: VoiceSelectRequest):
+    _validate_child(req.child)
+
+    # Dựng danh sách lựa chọn đang hiển thị cho bé (kho chung + kho riêng đã gộp)
+    if req.level == "videos":
+        topic = ets.get_topic_for_child(req.child, req.topic_id) if req.topic_id else None
+        items = topic["videos"] if topic else []
+        options = [{"number": v["number"], "name": v["title"] or f"Video {v['number']}"} for v in items]
+    else:  # topics
+        items = ets.get_topics_for_child(req.child)
+        options = [{"number": t["number"], "name": t["name"] or f"Chủ đề {t['number']}"} for t in items]
+
+    result = claude_client.choose_entertainment(req.text, options, req.level)
+    action = result.get("action", "unknown")
+    text = result.get("text", "Suri chưa hiểu rõ, con nói lại nhé.")
+
+    if action == "select":
+        number = result.get("number")
+        match = next((it for it in items if it.get("number") == number), None)
+        if not match:
+            return VoiceSelectResponse(action="unknown", text="Suri chưa hiểu rõ, con nói lại tên hoặc số nhé.")
+        name = match.get("name") if req.level == "topics" else (match.get("title") or f"Video {number}")
+        return VoiceSelectResponse(
+            action="select", number=number, target_id=match.get("id"), target_name=name, text=text,
+        )
+    if action == "back":
+        return VoiceSelectResponse(action="back", text=text)
+    return VoiceSelectResponse(action="unknown", text=text)

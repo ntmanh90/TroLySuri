@@ -1,0 +1,365 @@
+{
+  "date": "2026-06-29",
+  "counts": {
+    "khoa:morning:prepare": 2,
+    "khoi:morning:prepare": 1,
+    "khoi:morning:not_started": 3,
+    "khoa:morning:not_started": 3,
+    "khoi:morning:overtime": 3,
+    "khoa:morning:overtime": 3,
+    "khoi:afternoon:prepare": 3,
+    "khoa:afternoon:prepare": 2,
+    "khoi:afternoon:not_started": 3,
+    "khoa:afternoon:not_started": 3
+  },
+  "escalated": {
+    "khoi:morning:not_started": true,
+    "khoa:morning:not_started": true,
+    "khoi:morning:overtime": true,
+    "khoa:morning:overtime": true,
+    "khoi:afternoon:not_started": true,
+    "khoa:afternoon:not_started": true
+  },
+  "entries": [
+    {
+      "time": "08:23",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "morning",
+      "case": "prepare",
+      "case_label": "Sắp đến giờ học",
+      "count": 1,
+      "message": "Khoa ơi, Sắp đến giờ học buổi sáng rồi, con chuẩn bị nhé!"
+    },
+    {
+      "time": "08:28",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "morning",
+      "case": "prepare",
+      "case_label": "Sắp đến giờ học",
+      "count": 1,
+      "message": "Khôi ơi, Sắp đến giờ học buổi sáng rồi, con chuẩn bị nhé!"
+    },
+    {
+      "time": "08:28",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "morning",
+      "case": "prepare",
+      "case_label": "Sắp đến giờ học",
+      "count": 2,
+      "message": "Khoa ơi, Sắp đến giờ học buổi sáng rồi, con chuẩn bị nhé!"
+    },
+    {
+      "time": "08:30",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "morning",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 1,
+      "message": "Khôi ơi, Đến giờ học rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "08:30",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "morning",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 1,
+      "message": "Khoa ơi, Đến giờ học rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "08:35",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "morning",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 2,
+      "message": "Khôi ơi, Đến giờ học rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "08:35",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "morning",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 2,
+      "message": "Khoa ơi, Đến giờ học rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "08:40",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "morning",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 3,
+      "message": "Khôi ơi, Đến giờ học rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "08:40",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "morning",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 3,
+      "message": "Khoa ơi, Đến giờ học rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "08:40",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "morning",
+      "case": "escalated",
+      "case_label": "Đã báo bố",
+      "count": null,
+      "message": "Đã báo bố: Khôi chưa bắt đầu học (đã nhắc đủ số lần)."
+    },
+    {
+      "time": "08:40",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "morning",
+      "case": "escalated",
+      "case_label": "Đã báo bố",
+      "count": null,
+      "message": "Đã báo bố: Khoa chưa bắt đầu học (đã nhắc đủ số lần)."
+    },
+    {
+      "time": "10:02",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "morning",
+      "case": "overtime",
+      "case_label": "Quá giờ chưa xong",
+      "count": 1,
+      "message": "Khôi ơi, Quá giờ rồi mà con chưa học xong, cố lên cho xong nhé!"
+    },
+    {
+      "time": "10:02",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "morning",
+      "case": "overtime",
+      "case_label": "Quá giờ chưa xong",
+      "count": 1,
+      "message": "Khoa ơi, Quá giờ rồi mà con chưa học xong, cố lên cho xong nhé!"
+    },
+    {
+      "time": "10:07",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "morning",
+      "case": "overtime",
+      "case_label": "Quá giờ chưa xong",
+      "count": 2,
+      "message": "Khôi ơi, Quá giờ rồi mà con chưa học xong, cố lên cho xong nhé!"
+    },
+    {
+      "time": "10:07",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "morning",
+      "case": "overtime",
+      "case_label": "Quá giờ chưa xong",
+      "count": 2,
+      "message": "Khoa ơi, Quá giờ rồi mà con chưa học xong, cố lên cho xong nhé!"
+    },
+    {
+      "time": "10:12",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "morning",
+      "case": "overtime",
+      "case_label": "Quá giờ chưa xong",
+      "count": 3,
+      "message": "Khôi ơi, Quá giờ rồi mà con chưa học xong, cố lên cho xong nhé!"
+    },
+    {
+      "time": "10:12",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "morning",
+      "case": "overtime",
+      "case_label": "Quá giờ chưa xong",
+      "count": 3,
+      "message": "Khoa ơi, Quá giờ rồi mà con chưa học xong, cố lên cho xong nhé!"
+    },
+    {
+      "time": "10:12",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "morning",
+      "case": "escalated",
+      "case_label": "Đã báo bố",
+      "count": null,
+      "message": "Đã báo bố: Khôi chưa học xong (đã nhắc đủ số lần)."
+    },
+    {
+      "time": "10:12",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "morning",
+      "case": "escalated",
+      "case_label": "Đã báo bố",
+      "count": null,
+      "message": "Đã báo bố: Khoa chưa học xong (đã nhắc đủ số lần)."
+    },
+    {
+      "time": "14:10",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "afternoon",
+      "case": "prepare",
+      "case_label": "Sắp đến giờ học",
+      "count": 1,
+      "message": "Khôi ơi, Sắp đến giờ học buổi chiều rồi, con chuẩn bị nhé!"
+    },
+    {
+      "time": "14:10",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "afternoon",
+      "case": "prepare",
+      "case_label": "Sắp đến giờ học",
+      "count": 1,
+      "message": "Khoa ơi, Sắp đến giờ học buổi chiều rồi, con chuẩn bị nhé!"
+    },
+    {
+      "time": "14:14",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "afternoon",
+      "case": "prepare",
+      "case_label": "Sắp đến giờ học",
+      "count": 2,
+      "message": "Khôi ơi, Sắp đến giờ học buổi chiều rồi, con chuẩn bị nhé!"
+    },
+    {
+      "time": "14:14",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "afternoon",
+      "case": "prepare",
+      "case_label": "Sắp đến giờ học",
+      "count": 2,
+      "message": "Khoa ơi, Sắp đến giờ học buổi chiều rồi, con chuẩn bị nhé!"
+    },
+    {
+      "time": "14:14",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "afternoon",
+      "case": "acknowledged",
+      "case_label": "Bé đã xác nhận",
+      "count": null,
+      "message": "Khoa đã xác nhận, hoãn 10 phút."
+    },
+    {
+      "time": "14:15",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "afternoon",
+      "case": "prepare",
+      "case_label": "Sắp đến giờ học",
+      "count": 3,
+      "message": "Khôi ơi, Sắp đến giờ học buổi chiều rồi, con chuẩn bị nhé!"
+    },
+    {
+      "time": "14:25",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "afternoon",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 1,
+      "message": "Khôi ơi, Đến giờ học buổi chiều rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "14:25",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "afternoon",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 2,
+      "message": "Khôi ơi, Đến giờ học buổi chiều rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "14:30",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "afternoon",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 3,
+      "message": "Khôi ơi, Đến giờ học buổi chiều rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "14:30",
+      "child": "khoi",
+      "child_label": "Khôi",
+      "session": "afternoon",
+      "case": "escalated",
+      "case_label": "Đã báo bố",
+      "count": null,
+      "message": "Đã báo bố: Khôi chưa bắt đầu học (đã nhắc đủ số lần)."
+    },
+    {
+      "time": "14:43",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "afternoon",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 1,
+      "message": "Khoa ơi, Đến giờ học buổi chiều rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "14:44",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "afternoon",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 2,
+      "message": "Khoa ơi, Đến giờ học buổi chiều rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "14:44",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "afternoon",
+      "case": "acknowledged",
+      "case_label": "Bé đã xác nhận",
+      "count": null,
+      "message": "Khoa đã xác nhận, hoãn 10 phút."
+    },
+    {
+      "time": "14:49",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "afternoon",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 3,
+      "message": "Khoa ơi, Đến giờ học buổi chiều rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "14:49",
+      "child": "khoa",
+      "child_label": "Khoa",
+      "session": "afternoon",
+      "case": "escalated",
+      "case_label": "Đã báo bố",
+      "count": null,
+      "message": "Đã báo bố: Khoa chưa bắt đầu học (đã nhắc đủ số lần)."
+    }
+  ]
+}
