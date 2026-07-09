@@ -1,34 +1,44 @@
 {
-  "morning": {
-    "label": "Buổi sáng",
-    "cutoff": 12,
-    "steps": [
-      { "type": "lesson", "subject": "toan" },
-      { "type": "break", "minutes": 15, "label": "Giờ nghỉ" },
-      { "type": "homework", "minutes": 45, "min_minutes": 15,
-        "label": "Làm bài tập trong vở in", "prompt": "Con đã làm xong bài tập chưa?" },
-      { "type": "lesson", "subject": "ky_nang" },
-      { "type": "entertainment", "minutes": 45 }
-    ]
-  },
-  "afternoon": {
-    "label": "Buổi chiều",
-    "cutoff": 18,
-    "steps": [
-      { "type": "lesson", "subject": "tieng_viet" },
-      { "type": "break", "minutes": 15, "label": "Giờ nghỉ" },
-      { "type": "homework", "minutes": 45, "min_minutes": 15,
-        "label": "Làm bài tập Tiếng Việt", "prompt": "Con đã làm xong bài tập Tiếng Việt chưa?" },
-      { "type": "entertainment", "minutes": 45 }
-    ]
-  },
-  "evening": {
-    "label": "Buổi tối",
-    "cutoff": 22,
-    "steps": [
-      { "type": "lesson", "subject": "tieng_anh" },
-      { "type": "entertainment", "minutes": 30 },
-      { "type": "reading", "minutes": 15, "label": "Đọc sách" }
-    ]
-  }
+  "sessions": [
+    {
+      "id": "evening",
+      "label": "Buổi tối",
+      "start_time": "19:30",
+      "days": null,
+      "steps": [
+        {
+          "type": "lesson",
+          "subject": "tieng_anh",
+          "remind": true
+        },
+        {
+          "type": "exercise",
+          "subject": "tieng_anh",
+          "remind": true
+        },
+        {
+          "type": "entertainment",
+          "minutes": 30,
+          "remind": false
+        },
+        {
+          "type": "reading",
+          "minutes": 15,
+          "label": "Đọc sách",
+          "remind": false
+        }
+      ],
+      "remind": {
+        "enabled": true,
+        "prepare_before_minutes": 15,
+        "repeat_every_minutes": 5,
+        "snooze_minutes": 10,
+        "max_reminders": 3,
+        "scripts": {
+          "prepare": "Sắp đến giờ học buổi tối rồi, con chuẩn bị nhé!",
+          "not_started": "Đến giờ học buổi tối rồi mà con chưa học, mình vào học nào!"
+        }
+      }
+    }
+  ]
 }

@@ -1,17 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
-// Ảnh bé. Chưa có file ảnh thì hiện emoji thay thế.
-export default function ChildPhoto({ child, ten, className = "sidebar-photo" }) {
+// Ảnh đại diện người học (từ hồ sơ). Chưa có ảnh thì hiện emoji thay thế.
+export default function ChildPhoto({ avatar, ten, className = "sidebar-photo" }) {
   const [err, setErr] = useState(false);
-  const emoji = child === "khoi" ? "👦" : "👧";
+  useEffect(() => { setErr(false); }, [avatar]);
 
-  if (err) {
-    return <div className={`${className} placeholder`}>{emoji}</div>;
+  if (!avatar || err) {
+    return <div className={`${className} placeholder`}>🧒</div>;
   }
   return (
     <img
       className={className}
-      src={`/images/tuan-${child}.png`}
+      src={avatar}
       alt={ten}
       onError={() => setErr(true)}
     />

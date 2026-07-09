@@ -4,20 +4,28 @@ from pathlib import Path
 
 from app.logger import get_logger
 from app.services import session_service as ss
+from app.services import subjects_service as subs
 
 log = get_logger()
 
 DATA_DIR = Path(__file__).parent.parent.parent / "data"
 PROGRESS_FILE = DATA_DIR / "progress.json"
 
-CHILDREN = ["khoi", "khoa"]
-SUBJECTS = ["toan", "tieng_viet", "tieng_anh", "ky_nang"]
-SESSIONS = ["morning", "afternoon", "evening"]
+# 1 người học; môn & buổi nay đều ĐỘNG (lấy từ subjects_service / session_service).
+CHILDREN = ss.CHILDREN
+
+
+def _subjects() -> list[str]:
+    return subs.subject_ids()
+
+
+def _sessions() -> list[str]:
+    return ss.all_session_ids()
 
 
 def _default_topics() -> dict:
     return {
-        child: {subj: {"planned": 0, "completed": -1} for subj in SUBJECTS}
+        child: {subj: {"planned": 0, "completed": -1} for subj in _subjects()}
         for child in CHILDREN
     }
 
@@ -40,21 +48,17 @@ def _load() -> dict:
 
 
 def _normalize_topics(data: dict):
-    """Đảm bảo topics đúng cấu trúc {planned, completed} cho khoi/khoa, mọi môn."""
+    """Seed cấu trúc {planned, completed} cho người học, mọi môn hiện có (giữ entry cũ)."""
     topics = data.setdefault("topics", {})
-    topics.pop("chung", None)  # ky_nang giờ tách per-bé
     for child in CHILDREN:
         child_topics = topics.setdefault(child, {})
-        for subj in SUBJECTS:
+        for subj in _subjects():
             cur = child_topics.get(subj)
             if isinstance(cur, dict):
                 child_topics[subj] = {
                     "planned": int(cur.get("planned", 0)),
                     "completed": int(cur.get("completed", -1)),
                 }
-            elif isinstance(cur, int):
-                # Migrate kiểu cũ: int là con trỏ "bài kế tiếp"
-                child_topics[subj] = {"planned": cur, "completed": cur - 1}
             else:
                 child_topics[subj] = {"planned": 0, "completed": -1}
 
@@ -81,7 +85,7 @@ def _empty_child_session() -> dict:
 def _ensure_today(data: dict):
     today = _today()
     day = data.setdefault("sessions", {}).setdefault(today, {})
-    for session in SESSIONS:
+    for session in _sessions():
         s = day.setdefault(session, {})
         for child in CHILDREN:
             s.setdefault(child, _empty_child_session())
@@ -128,17 +132,23 @@ def mark_lesson_completed(child: str, subject: str):
 
 # ── Step state (per-bé, theo bước) ───────────────────────────────────────────
 
+def _child_session(data: dict, session: str, child: str) -> dict:
+    day = data.setdefault("sessions", {}).setdefault(_today(), {})
+    return day.setdefault(session, {}).setdefault(child, _empty_child_session())
+
+
 def get_step_state(child: str, session: str) -> dict:
     data = _load()
     _ensure_today(data)
+    s = _child_session(data, session, child)
     _save(data)
-    return data["sessions"][_today()][session][child]
+    return s
 
 
 def mark_session_started(child: str, session: str):
     data = _load()
     _ensure_today(data)
-    s = data["sessions"][_today()][session][child]
+    s = _child_session(data, session, child)
     if not s.get("started_at"):
         s["started_at"] = datetime.now().isoformat()
     _save(data)
@@ -147,13 +157,13 @@ def mark_session_started(child: str, session: str):
 def is_session_started(child: str, session: str) -> bool:
     data = _load()
     _ensure_today(data)
-    return bool(data["sessions"][_today()][session][child].get("started_at"))
+    return bool(_child_session(data, session, child).get("started_at"))
 
 
 def advance_step(child: str, session: str):
     data = _load()
     _ensure_today(data)
-    s = data["sessions"][_today()][session][child]
+    s = _child_session(data, session, child)
     s["step_index"] = s.get("step_index", 0) + 1
     s["step_started_at"] = None  # bước mới sẽ tự tính mốc giờ ở lần GET đầu
     _save(data)
@@ -163,7 +173,7 @@ def ensure_step_started(child: str, session: str) -> str:
     """Đặt mốc bắt đầu bước hiện tại nếu chưa có; trả về mốc (ISO)."""
     data = _load()
     _ensure_today(data)
-    s = data["sessions"][_today()][session][child]
+    s = _child_session(data, session, child)
     if not s.get("step_started_at"):
         s["step_started_at"] = datetime.now().isoformat()
         _save(data)
@@ -173,7 +183,7 @@ def ensure_step_started(child: str, session: str) -> str:
 def set_homework_confirmed(child: str, session: str):
     data = _load()
     _ensure_today(data)
-    data["sessions"][_today()][session][child]["homework_confirmed"] = True
+    _child_session(data, session, child)["homework_confirmed"] = True
     _save(data)
 
 
@@ -200,6 +210,19 @@ def add_history(entry: dict):
     entry["timestamp"] = datetime.now().isoformat()
     data.setdefault("history", []).append(entry)
     _save(data)
+
+
+def get_day_sessions(day: str) -> dict:
+    """Trạng thái các buổi của MỘT ngày (giữ theo ngày, không bị reset). {} nếu chưa có."""
+    return _load().get("sessions", {}).get(day, {})
+
+
+def get_history(child: str | None = None) -> list[dict]:
+    """Lịch sử xem video (mọi ngày). Lọc theo bé nếu truyền `child`."""
+    history = _load().get("history", [])
+    if child is None:
+        return history
+    return [h for h in history if h.get("child") == child]
 
 
 def get_progress_summary(child: str) -> dict:

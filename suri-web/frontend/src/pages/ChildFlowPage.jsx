@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, Link, Navigate } from "react-router-dom";
-import { getStepCurrent, postStepComplete, getSchedule, getCurrentReminder, postRemindAck } from "../api/learningApi";
+import { Link } from "react-router-dom";
+import { LEARNER, getLearner, getStepCurrent, postStepComplete, getSchedule, getCurrentReminder, postRemindAck } from "../api/learningApi";
 import { useSuriVoice } from "../hooks/useSuriVoice";
 import { playRing } from "../utils/sound";
 import * as wp from "../utils/watchProgress";
@@ -9,17 +9,19 @@ import SessionProgress from "../components/SessionProgress";
 import Celebration from "../components/Celebration";
 import ChildPhoto from "../components/ChildPhoto";
 import LessonStep from "../components/steps/LessonStep";
+import ExerciseStep from "../components/steps/ExerciseStep";
 import HomeworkStep from "../components/steps/HomeworkStep";
 import BreakStep from "../components/steps/BreakStep";
 import EntertainmentStep from "../components/steps/EntertainmentStep";
+import MusicStep from "../components/steps/MusicStep";
 import ReadingStep from "../components/steps/ReadingStep";
 
-const TEN = { khoi: "Khôi", khoa: "Khoa" };
 const SESSION_EMOJI = { morning: "🌅", afternoon: "☀️", evening: "🌙" };
 
 export default function ChildFlowPage() {
-  const { child } = useParams();
-  const ten = TEN[child] || "bạn";
+  const child = LEARNER;
+  const [profile, setProfile] = useState({ name: "bé", avatar: "" });
+  const ten = profile.name || "bé";
   const voice = useSuriVoice();
   const [step, setStep] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -37,11 +39,13 @@ export default function ChildFlowPage() {
     if (speakTimerRef.current) { clearTimeout(speakTimerRef.current); speakTimerRef.current = null; }
   }, []);
 
+  const stepsOf = useCallback((sid) =>
+    (scheduleRef.current?.sessions || []).find((s) => s.id === sid)?.steps || [], []);
+
   const entMinutes = useCallback((session) => {
-    const steps = scheduleRef.current?.[session]?.steps || [];
-    const ent = steps.find((s) => s.type === "entertainment");
+    const ent = stepsOf(session).find((s) => s.type === "entertainment");
     return ent?.minutes || 0;
-  }, []);
+  }, [stepsOf]);
 
   const loadStep = useCallback(async () => {
     const data = await getStepCurrent(child);
@@ -51,6 +55,7 @@ export default function ChildFlowPage() {
 
   useEffect(() => {
     (async () => {
+      try { setProfile(await getLearner()); } catch { /* noop */ }
       try { scheduleRef.current = await getSchedule(); } catch { /* noop */ }
       await loadStep();
     })();
@@ -123,7 +128,9 @@ export default function ChildFlowPage() {
   // Khi có lời nhắc MỚI: reng chuông 10s rồi Suri đọc lời nhắc
   useEffect(() => {
     if (!reminder) { reminderKeyRef.current = ""; return; }
-    const key = `${reminder.session}:${reminder.case}:${reminder.message}`;
+    // Khoá theo MỨC giọng (level): câu đổi trong cùng mức (tĩnh→AI) không reng lại;
+    // đổi mức (leo thang) thì reng lại. Không có level (AI tắt) → khoá theo nội dung.
+    const key = `${reminder.session}:${reminder.case}:${reminder.level || reminder.message}`;
     if (reminderKeyRef.current === key) return;   // đã reng cho lời nhắc này rồi
     reminderKeyRef.current = key;
     stopRing();
@@ -142,8 +149,6 @@ export default function ChildFlowPage() {
     if (r) { try { await postRemindAck(child, r.session, r.case); } catch { /* noop */ } }
   }, [reminder, child, stopRing]);
 
-  if (child !== "khoi" && child !== "khoa") return <Navigate to="/" replace />;
-
   const mood = step && (step.type === "done" || step.type === "entertainment") ? "cheer" : "idle";
   const stepProps = { step, child, ten, voice, onComplete: handleComplete, registerAction: setAction };
 
@@ -151,9 +156,11 @@ export default function ChildFlowPage() {
   let content = <div className="flow-loading">Đang tải... ⏳</div>;
   if (!loading && step) {
     if (step.type === "lesson") content = <LessonStep key={stepKey} {...stepProps} />;
+    else if (step.type === "exercise") content = <ExerciseStep key={stepKey} {...stepProps} />;
     else if (step.type === "homework") content = <HomeworkStep key={stepKey} {...stepProps} />;
     else if (step.type === "break") content = <BreakStep key={stepKey} {...stepProps} />;
     else if (step.type === "entertainment") content = <EntertainmentStep key={stepKey} {...stepProps} />;
+    else if (step.type === "music") content = <MusicStep key={stepKey} {...stepProps} />;
     else if (step.type === "reading") content = <ReadingStep key={stepKey} {...stepProps} />;
     else content = (
       <div className="content-card">
@@ -186,7 +193,7 @@ export default function ChildFlowPage() {
 
       {/* SIDEBAR (phải) */}
       <aside className="flow-sidebar">
-        <ChildPhoto child={child} ten={ten} />
+        <ChildPhoto avatar={profile.avatar} ten={ten} />
 
         <div className={`sidebar-session-icon s-${step?.session || "morning"}`} title={step?.session_label}>
           {SESSION_EMOJI[step?.session] || "📅"}
@@ -195,7 +202,7 @@ export default function ChildFlowPage() {
         {step && step.type !== "done" && (
           <SessionProgress
             vertical
-            steps={scheduleRef.current?.[step.session]?.steps || []}
+            steps={stepsOf(step.session)}
             currentIndex={step.step_index}
           />
         )}

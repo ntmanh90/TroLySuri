@@ -28,13 +28,13 @@ export default function DashboardPage() {
         </div>
         <Link to="/admin" className="dash-admin-link">⚙️ Quản lý</Link>
       </header>
-      <p className="dash-note">Trang này dành cho bố mẹ. Mỗi bé học bằng đường link riêng: <b>/khoi</b> và <b>/khoa</b>.</p>
+      <p className="dash-note">Trang này dành cho bố mẹ theo dõi tiến độ của bé.</p>
 
       <div className="dash-cards">
         {data.children.map((c) => (
           <div key={c.child} className={`dash-card child-${c.child}`}>
             <div className="dash-card-head">
-              <ChildPhoto child={c.child} ten={c.label} className="dash-card-photo" />
+              <ChildPhoto avatar={c.avatar} ten={c.label} className="dash-card-photo" />
               <div>
                 <div className="dash-card-name">{c.label}</div>
                 <div className="dash-card-grade">Lớp {c.grade}</div>
@@ -75,7 +75,7 @@ export default function DashboardPage() {
               ))}
             </div>
 
-            <Link to={`/${c.child}`} className="btn-huge btn-start">🖥️ Mở màn hình của bé</Link>
+            <Link to="/" className="btn-huge btn-start">🖥️ Mở màn hình của bé</Link>
           </div>
         ))}
       </div>

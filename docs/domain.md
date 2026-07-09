@@ -1,5 +1,7 @@
 # Nghiệp vụ Suri (Domain)
 
+> **⚠️ Tài liệu LỊCH SỬ — mô tả mô hình 2 bé (`khoi`/`khoa`) + kho CSV đã bị thay thế.** Mô hình hiện tại: **1 admin + 1 người học** (`session_service.LEARNER_ID = "be"`), môn học động ở `data/subjects.json` (không còn CSV), giải trí/nghe nhạc do bố/mẹ tự tạo (`entertainment_topics_service`/`music_topics_service` trên `topic_store`), lời nhắc gắn trong `schedule.json`. Xem tóm tắt hiện trạng ở đầu `Claude.md` và `docs/spec-mvp.md`. Các mô-đun cũ `csv_loader.py`, `entertainment_service.py`, `browser_launcher.py` và thư mục `data/csv/` **đã bị xoá**; những phần dưới đây nhắc tới chúng chỉ để tham chiếu lịch sử.
+
 Tài liệu mô tả **logic nghiệp vụ** của ứng dụng Suri. Tách riêng khỏi `Claude.md` (hướng dẫn kỹ thuật/cách chạy). Khi nghiệp vụ thay đổi, cập nhật file này **đồng thời** với code.
 
 Suri là ứng dụng **học theo lịch trong ngày, dẫn dắt bằng giọng nói** cho hai bé cụ thể. Mỗi bé có **một đường link riêng** và học **độc lập** trên thiết bị riêng.
@@ -39,7 +41,7 @@ Qua giờ `cutoff` của phiên: phần giải trí chỉ còn nghe nhạc (`is_
 
 ## Môn học (`subject`)
 
-Các chuỗi môn: `toan`, `tieng_viet`, `tieng_anh`, `ky_nang`. **ky_nang nay tách per-bé**: hai bé dùng chung kho bài (cùng file CSV nguồn) nhưng **con trỏ tiến độ riêng** (`csv_loader` map cả `("khoi","ky_nang")` và `("khoa","ky_nang")` về cùng file). Không còn remap `actual_child="chung"`.
+*(LỊCH SỬ)* Mô hình cũ có các chuỗi môn cố định `toan`, `tieng_viet`, `tieng_anh`, `ky_nang` nạp từ CSV per-bé. Hiện môn học **động** do bố/mẹ tạo trong `data/subjects.json` (`subjects_service.py`) — tên/biểu tượng tuỳ ý, mỗi môn có danh sách bài giảng + bài tập; tiến độ theo từng môn lưu ở `progress.json`.
 
 **Đã bỏ hoàn toàn quiz.** Hoàn thành bài chỉ dựa trên việc xem hết video, không chấm điểm, không có ngưỡng đậu.
 
@@ -96,20 +98,15 @@ Câu nhắc luôn xưng tên bé (`_with_name`).
 
 **Giới hạn & leo thang:** mỗi loại nhắc tối đa `max_reminders` lần (đếm trong `reminder_log_service`, **chỉ ngày hiện tại**, sang ngày mới tự reset). Bé bấm **"Con đã hiểu"** trên cửa sổ → `POST /api/remind/ack` → tạm hoãn `snooze_minutes` (vẫn tính vào số lần). Hết số lần mà `not_started`/`overtime` vẫn chưa làm → `messaging_service.notify_dad(...)` **(STUB — module nhắn tin sẽ làm sau)**, ghi nhật ký "đã báo bố". `prepare` không leo thang.
 
-**Chạy nền (không cần mở sẵn trình duyệt):** `reminder_scheduler` chạy ngầm trong `lifespan`, mỗi 30s gọi `evaluate` cho cả hai bé; tới hạn → `browser_launcher` bật cửa sổ nhỏ `/remind` (Chrome/Edge + cờ autoplay). Trang `/remind` đọc câu nhắc bằng **Web Speech (vi-VN)** (kèm tiếng "ting" + âm lượng tối đa), cho bé bấm xác nhận, rồi `POST /api/remind/done` để đóng (có cơ chế đóng an toàn ~30s). Bố sửa lịch ở `/admin` tab "Lịch nhắc" (`GET/POST /api/reminders`); xem **"Nhật ký nhắc hôm nay"** trên Dashboard. *Giọng do web phát — không dùng PowerShell/TTS backend.*
+**Chạy nền + hiển thị in-page:** `reminder_scheduler` chạy ngầm trong `lifespan`, mỗi 30s gọi `evaluate`; tới hạn thì **chỉ ghi log + leo thang** (không bật cửa sổ — cơ chế popup `browser_launcher`/`/remind` cũ đã bị xoá). Trang bé poll `GET /api/remind/current/{child}` (mỗi 20s), khi có nhắc thì hiện **banner ngay trong nội dung** + rung chuông `tieng_chuong.mp3` + Suri đọc bằng **Web Speech (vi-VN)** + nút **🔕 Tắt lời nhắc** (`POST /api/remind/ack` → snooze). Cấu hình lời nhắc **nằm trong `schedule.json`** (mỗi buổi có khối `remind`, mỗi bước có cờ `remind`), sửa ở `/admin` tab "Thời khóa biểu" (`/api/schedule`); không còn endpoint `/api/reminders` riêng. Xem **"Nhật ký nhắc hôm nay"** trên Dashboard. *Giọng do web phát — không dùng PowerShell/TTS backend.*
 
 ## Nội dung giải trí
 
-Per-bé (`entertainment_service.CHILD_PLAYLISTS`): `khoi`→`wolfoo`,`lego`; `khoa`→`boonie`,`doraemon`; nhạc chung `ca_nhac` (nội dung sau cutoff). `GET /api/entertainment/random-videos/{child}` trả lưới video để bé chọn; nút 🔄 bốc lại. Bước `entertainment` đếm ngược theo `minutes`; cảnh báo còn 5', hết giờ tự sang bước kế.
+*(LỊCH SỬ: `entertainment_service` + playlist CSV per-bé đã bị xoá.)* Hiện giải trí là **kho chủ đề do bố/mẹ tự tạo**: `entertainment_topics_service` (video) và `music_topics_service` (nghe nhạc) trên lõi chung `topic_store` — mỗi kho là chủ đề (tên + ảnh) → danh sách video YouTube được đánh số. Bé xem qua `GET /api/entertainment/browse/{child}` / `GET /api/music/browse/{child}`, chọn bằng cách bấm hoặc **giữ SPACE để nói** (Claude chọn theo số/tên). Mỗi lần bé mở một video ghi nhận **1 lượt xem** (`.../videos/{id}/view`) để bố/mẹ biết sở thích. Bước `entertainment`/`music` đếm ngược theo `minutes`; cảnh báo còn 5', hết giờ tự sang bước kế.
 
-## Lọc dữ liệu bài học (CSV)
+## Dữ liệu bài học (LỊCH SỬ — đã thay CSV bằng `subjects.json`)
 
-`csv_loader.load_all()` nạp CSV **một lần lúc khởi động**. Quy tắc lọc:
-
-- Môn học thuật (`toan`, `tieng_viet`, `tieng_anh`): chỉ giữ row có `lesson_type ∈ {full_lesson, reading_lesson}` **và** `metadata_status` bắt đầu bằng `verified`.
-- `ky_nang`: giữ mọi row có `playlist_id` hoặc `playlist_url`.
-
-Khi phát video, ưu tiên nguồn `direct_video_url` → `playlist_video_url` → `playlist_url` → `playlist_id` (embed playlist).
+> Mô hình cũ dùng `csv_loader.load_all()` nạp CSV một lần lúc khởi động và lọc theo `lesson_type`/`metadata_status`. **Đã xoá.** Hiện môn học động do bố/mẹ tạo trong `data/subjects.json` (`subjects_service.py`): mỗi môn → danh sách bài giảng (link YouTube) → bài tập; không còn bước lọc CSV. `video_service.py` dựng video phát từ bài giảng đã đánh số.
 
 ## Nhánh giọng nói gốc
 
@@ -117,5 +114,5 @@ Khi phát video, ưu tiên nguồn `direct_video_url` → `playlist_video_url` �
 
 ## Nguồn dữ liệu
 
-- Backend đọc khi chạy: `suri-web/backend/data/csv/` + `schedule.json`, `voice_scripts.json`, `reminders.json`, `progress.json`.
-- `progress.json` là trạng thái lưu trữ duy nhất (xóa = reset tiến độ + con trỏ bài). CSV dùng UTF-8 **BOM** (đọc bằng `utf-8-sig`).
+- Backend đọc khi chạy (đều là JSON dưới `suri-web/backend/data/`): `subjects.json`, `schedule.json` (kèm cấu hình lời nhắc), `learner.json`, `voice_scripts.json`, `progress.json`, kho giải trí/nghe nhạc (`entertainment_topics.json`, `music_topics.json`), và các log (`reminder_log.json`, `system_log.json`). Kho CSV cũ (`data/csv/`) đã bị xoá.
+- `progress.json` là trạng thái lưu trữ duy nhất (xóa = reset tiến độ + con trỏ bài). Tất cả dữ liệu là JSON UTF-8.

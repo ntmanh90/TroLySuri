@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getEntBrowse, postEntVoiceSelect } from "../../api/learningApi";
+import { getEntBrowse, postEntVoiceSelect, recordEntView } from "../../api/learningApi";
 import { useSpeechRecognition } from "../../hooks/useSpeechRecognition";
 import VideoCard from "../VideoCard";
 import TopicTab from "../TopicTab";
@@ -69,7 +69,11 @@ export default function EntertainmentStep({ step, child, ten, voice, onComplete,
     [child]
   );
 
-  const playVideo = useCallback((video) => setSelected(video), []);
+  const playVideo = useCallback((video) => {
+    setSelected(video);
+    const topic = ctx.current.activeTopic;
+    if (topic && video?.id) recordEntView(topic.id, video.id).catch(() => { /* không chặn xem video */ });
+  }, []);
   const backToList = useCallback(() => setSelected(null), []);
 
   // Nút "Chọn video khác" trên sidebar khi đang xem 1 video

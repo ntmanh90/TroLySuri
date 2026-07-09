@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional, Any
+from typing import Optional
 
 
 # ── Original voice Q&A ──────────────────────────────────────────────────────
@@ -42,6 +42,7 @@ class DashboardChild(BaseModel):
     child: str
     label: str
     grade: int
+    avatar: str = ""
     session: str
     session_label: str
     step_index: int
@@ -87,6 +88,7 @@ class StepCurrentResponse(BaseModel):
     min_minutes: Optional[int] = None
     prompt: Optional[str] = None
     video: Optional[dict] = None     # với type=lesson
+    exercises: Optional[list] = None # với type=exercise (bài tập của bài hôm nay)
     started_at: Optional[str] = None # với type=entertainment (mốc bắt đầu đếm giờ)
     entertainment_unlocked: bool = False
     all_done: bool = False
@@ -132,10 +134,7 @@ class LessonPlanRequest(BaseModel):
 
 
 # ── Reminders ────────────────────────────────────────────────────────────────
-
-class RemindersConfig(BaseModel):
-    sessions: dict[str, Any]
-
+# Cấu hình nhắc nay nằm trong schedule (xem /api/schedule); không còn RemindersConfig.
 
 class RemindAckRequest(BaseModel):
     child: str
@@ -181,6 +180,7 @@ class EntVideo(BaseModel):
     url: str
     title: str
     thumbnail: str
+    views: int = 0
 
 
 class EntTopic(BaseModel):
@@ -189,6 +189,7 @@ class EntTopic(BaseModel):
     name: str
     image: str = ""
     video_count: int
+    total_views: int = 0
     videos: list[EntVideo]
 
 
@@ -214,3 +215,57 @@ class VoiceSelectResponse(BaseModel):
     target_id: Optional[str] = None
     target_name: Optional[str] = None
     text: str
+
+
+# ── Hồ sơ người học ───────────────────────────────────────────────────────────
+
+class LearnerProfile(BaseModel):
+    name: str = "bé"          # tên gọi ngắn (cho giọng nói {ten})
+    full_name: str = "Bé"     # họ tên đầy đủ (hiển thị)
+    avatar: str = ""          # URL ảnh đại diện (/api/uploads/...)
+    grade: int = 1
+
+
+# ── Môn học / bài giảng / bài tập (admin tự tạo) ──────────────────────────────
+
+class Exercise(BaseModel):
+    id: str
+    number: int
+    title: str = ""
+    content: str = ""
+    image: str = ""
+
+
+class LessonItem(BaseModel):
+    id: str
+    number: int
+    youtube_id: str = ""
+    url: str = ""
+    title: str = ""
+    goal: str = ""
+    thumbnail: str = ""
+    exercise_count: int = 0
+    exercises: list[Exercise] = []
+
+
+class Subject(BaseModel):
+    id: str
+    number: int
+    name: str
+    icon: str = "📚"
+    lesson_count: int = 0
+    lessons: list[LessonItem] = []
+
+
+class SubjectsResponse(BaseModel):
+    subjects: list[Subject]
+
+
+class SubjectCreateRequest(BaseModel):
+    name: str
+    icon: str = "📚"
+
+
+class AddLessonRequest(BaseModel):
+    url: str
+    goal: str = ""

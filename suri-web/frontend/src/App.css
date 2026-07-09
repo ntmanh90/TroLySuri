@@ -790,8 +790,21 @@ button { cursor: pointer; font-family: inherit; font-size: 15px; border: none; t
 .admin-ent-vnum { font-weight: 800; min-width: 22px; color: #7c3aed; }
 .admin-ent-vthumb { width: 56px; height: 34px; object-fit: cover; border-radius: 4px; background: #eee; }
 .admin-ent-vtitle { flex: 1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.admin-ent-addvideo { display: flex; gap: 8px; }
+.admin-ent-views {
+  font-size: 13px; font-weight: 700; color: #6d28d9;
+  background: #ede9fe; border-radius: 999px; padding: 3px 10px; white-space: nowrap;
+}
+.admin-ent-vviews {
+  font-size: 13px; font-weight: 700; color: #6d28d9; white-space: nowrap;
+  background: #f5f3ff; border-radius: 999px; padding: 2px 9px;
+}
+.admin-ent-addvideo { display: flex; gap: 8px; align-items: flex-start; }
 .admin-ent-addvideo input { flex: 1; }
+.admin-ent-urls {
+  flex: 1; resize: vertical; min-height: 64px; padding: 8px 10px;
+  border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; font-family: inherit; line-height: 1.5;
+}
+.admin-ent-urls:focus { outline: none; border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.18); }
 .btn-small.danger { background: #fee2e2; color: #b91c1c; }
 
 /* ── LearningPage — new design ───────────────────────────────────────────────── */
@@ -1028,6 +1041,66 @@ button { cursor: pointer; font-family: inherit; font-size: 15px; border: none; t
 .admin-script { display: block; margin-top: 8px; }
 .admin-script-label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 2px; }
 .admin-script textarea { width: 100%; min-height: 42px; padding: 8px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
+
+/* ---- Hồ sơ người học ---- */
+.profile-card {
+  display: flex; gap: 28px; align-items: flex-start;
+  background: linear-gradient(135deg, #faf5ff 0%, #f5f3ff 100%);
+  border: 1px solid #ece9fb; border-radius: 18px;
+  padding: 24px; margin-bottom: 18px;
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.06);
+}
+.profile-avatar-col { display: flex; flex-direction: column; align-items: center; gap: 10px; flex-shrink: 0; }
+.profile-avatar {
+  width: 120px; height: 120px; border-radius: 50%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: #ede9fe; border: 3px solid #fff;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.18);
+}
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.profile-avatar-ph { font-size: 56px; }
+.profile-avatar-btn {
+  cursor: pointer; font-size: 13px; font-weight: 700; color: #6d28d9;
+  background: #fff; border: 1px solid #ddd6fe; border-radius: 999px;
+  padding: 7px 16px; transition: background 0.15s, border-color 0.15s;
+}
+.profile-avatar-btn:hover { background: #f5f3ff; border-color: #c4b5fd; }
+.profile-avatar-name { font-size: 11px; color: #9ca3af; max-width: 120px; text-align: center; word-break: break-all; }
+
+.profile-fields { flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.profile-field { display: flex; flex-direction: column; gap: 6px; }
+.profile-field-label { font-size: 13px; font-weight: 700; color: #4b5563; }
+.profile-field-label em { font-style: normal; font-weight: 500; color: #9ca3af; }
+.profile-field input {
+  padding: 11px 14px; border-radius: 10px; border: 1px solid #e5e7eb;
+  font-size: 15px; background: #fff; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.profile-field input:focus {
+  outline: none; border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.18);
+}
+.profile-field-grade { max-width: 140px; }
+.profile-actions { display: flex; align-items: center; gap: 14px; }
+.profile-actions .admin-saved { display: inline-flex; align-items: center; }
+
+/* ---- Lời nhắc gắn trong Thời khóa biểu ---- */
+.admin-remind { margin: 8px 0 10px; padding: 10px; border-radius: 10px; background: #fff7ed; border: 1px solid #fed7aa; }
+.admin-step-remind { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; white-space: nowrap; }
+.admin-step-remind-script { flex: 1; min-width: 120px; padding: 6px 8px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 13px; }
+
+/* ---- Tab Hệ thống: nhật ký theo dõi độ ổn định ---- */
+.sys-status { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 14px; margin-bottom: 12px; font-weight: 800; font-size: 18px; }
+.sys-status-dot { font-size: 20px; }
+.sys-status-ok { background: #ecfdf5; color: #047857; }
+.sys-status-warning { background: #fffbeb; color: #b45309; }
+.sys-status-error { background: #fef2f2; color: #b91c1c; }
+.sys-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sys-table th { text-align: left; padding: 8px 10px; color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; border-bottom: 2px solid #e5e7eb; }
+.sys-table td { padding: 8px 10px; border-bottom: 1px solid #f1f1f1; vertical-align: top; }
+.sys-table td:first-child { font-weight: 700; color: #374151; white-space: nowrap; }
+.sys-row-warning { background: #fffbeb; }
+.sys-row-error { background: #fef2f2; }
+.sys-row-error td:nth-child(2) { color: #b91c1c; font-weight: 700; }
+.sys-row-warning td:nth-child(2) { color: #b45309; font-weight: 700; }
 
 /* ---- Dashboard: nhật ký nhắc hôm nay ---- */
 .dash-log { background: #fff; border-radius: 18px; padding: 16px 18px; margin-top: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.1); }
@@ -1302,3 +1375,83 @@ button { cursor: pointer; font-family: inherit; font-size: 15px; border: none; t
   .session-progress.vertical { flex-direction: row; width: auto; }
   .sidebar-controls { width: auto; flex-direction: row; margin: 0; border-top: none; padding-top: 0; gap: 16px; }
 }
+
+/* ── Admin: trình sửa thời khóa biểu (bước) ─────────────────────────────────── */
+.admin-step-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 6px 8px; margin: 6px 0; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px;
+}
+.admin-step-type { font-weight: 700; min-width: 120px; }
+.admin-step-add { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.admin-step-add > span { font-weight: 600; color: #6b7280; }
+
+/* ── Admin: môn học → bài → bài tập ──────────────────────────────────────────── */
+.admin-lesson-block { border: 1px solid #eef2f7; border-radius: 10px; padding: 8px; margin: 8px 0; background: #fff; }
+.admin-ex-list { margin: 6px 0 0 28px; padding-left: 10px; border-left: 2px dashed #e5e7eb; }
+.admin-ex-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.admin-ex-add { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.admin-ex-add input[type="text"], .admin-ex-add input:not([type]) { min-width: 140px; }
+.admin-ex-add textarea { min-width: 200px; min-height: 38px; }
+
+/* ── Bước bài tập cho bé ─────────────────────────────────────────────────────── */
+.exercise-step .exercise-image {
+  max-width: 100%; max-height: 52vh; object-fit: contain;
+  border-radius: 14px; margin: 12px 0; box-shadow: 0 8px 24px rgba(0,0,0,.15);
+}
+.exercise-step .exercise-content { font-size: 22px; line-height: 1.5; color: #1f2937; margin-top: 8px; }
+
+/* ── Admin: input đồng nhất toàn trang Quản lý ──────────────────────────────── */
+.admin-body input:not([type="checkbox"]):not([type="file"]),
+.admin-body textarea,
+.admin-body select {
+  padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 10px;
+  font-size: 14px; font-family: inherit; background: #fff; color: #1f2937;
+  transition: border-color .15s, box-shadow .15s;
+}
+.admin-body input:focus, .admin-body textarea:focus, .admin-body select:focus {
+  outline: none; border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.15);
+}
+.admin-body textarea { min-height: 44px; resize: vertical; line-height: 1.4; }
+.admin-body input[type="file"] { font-size: 13px; color: #6b7280; }
+.admin-body label { font-size: 14px; color: #374151; }
+
+/* Hàng "Thêm môn / Thêm chủ đề": ô icon nhỏ gọn, ô tên rộng */
+.admin-ent-add input.admin-icon-input { flex: 0 0 60px; text-align: center; }
+
+/* Khu thêm bài tập: tiêu đề & nội dung full hàng, tệp + nút ở hàng cuối */
+.admin-ex-add {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  margin-top: 8px; padding: 10px; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 10px;
+}
+.admin-ex-add input:not([type="file"]), .admin-ex-add textarea { flex: 1 1 100%; min-width: 0; }
+.admin-ex-add textarea { min-height: 52px; }
+.admin-ex-add input[type="file"] { flex: 0 0 auto; }
+.admin-ex-add button { flex: 0 0 auto; margin-left: auto; }
+
+/* Hàng thêm bài giảng (link + mục tiêu + nút) cho dễ thao tác */
+.admin-ent-addvideo { flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.admin-ent-addvideo input { flex: 1 1 200px; }
+
+/* ── Admin: tab môn học (ngang) ──────────────────────────────────────────────── */
+.admin-subtabs {
+  display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px;
+  padding-bottom: 10px; border-bottom: 2px solid #eef2f7;
+}
+.admin-subtab {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border: 2px solid #e5e7eb; border-radius: 999px;
+  background: #fff; color: #374151; font-size: 15px; font-weight: 700; cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.admin-subtab:hover { border-color: #c4b5fd; }
+.admin-subtab.active { border-color: #7c3aed; background: #7c3aed; color: #fff; }
+.admin-subtab-icon { font-size: 18px; }
+.admin-subtab-count {
+  min-width: 22px; height: 22px; padding: 0 7px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #ede9fe; color: #6d28d9; font-size: 12px; font-weight: 900; border-radius: 999px;
+}
+.admin-subtab.active .admin-subtab-count { background: rgba(255,255,255,.25); color: #fff; }
+
+.admin-subtab-img { width: 28px; height: 20px; object-fit: cover; border-radius: 4px; }
+.admin-subtab.active .admin-subtab-img { box-shadow: 0 0 0 1px rgba(255,255,255,.5); }

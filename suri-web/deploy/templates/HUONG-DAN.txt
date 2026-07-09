@@ -1,0 +1,51 @@
+========================================================
+  SURI - Tro ly hoc tap   |   Goi cai dat tu chua
+========================================================
+
+GOI NAY DA BAO GOM SAN MOI THU (Python + thu vien + giao dien).
+Khong can cai Python, khong can Node, khong can Internet de chay.
+Yeu cau: Windows 64-bit + trinh duyet Chrome hoac Microsoft Edge.
+
+--------------------------------------------------------
+CACH CHAY (lan dau)
+--------------------------------------------------------
+1. Chep nguyen thu muc "SuriApp" vao may (vi du: C:\SuriApp).
+   *** Khong dat trong thu muc co dau tieng Viet/ky tu la se on dinh hon. ***
+2. Bam doi vao "Tao-shortcut-Desktop.bat"  -> tao icon "Suri" ngoai Desktop.
+3. Tu gio bam vao icon "Suri" tren Desktop de mo ung dung.
+
+   (Hoac bam thang vao "Khoi-dong-Suri.vbs" trong thu muc nay.)
+
+Sau vai giay trinh duyet se tu mo trang: http://localhost:8000
+   - Trang cua be:        http://localhost:8000/
+   - Trang quan tri:      http://localhost:8000/admin
+   - Tong quan (bo me):   http://localhost:8000/tong-quan
+
+--------------------------------------------------------
+TAT UNG DUNG
+--------------------------------------------------------
+- Neu chay bang icon/VBS (chay nen): mo Task Manager -> ket thuc tien trinh
+  "pythonw.exe". Hoac chi can tat may.
+- Neu chay bang "Suri-go-loi.bat": dong cua so den dang chay.
+
+--------------------------------------------------------
+KHI GAP LOI / KIEM TRA
+--------------------------------------------------------
+- Chay "Suri-go-loi.bat" de xem nhat ky (log) ngay tren cua so den.
+- Neu bao cong 8000 dang ban: dang co mot ban Suri khac chay roi
+  (tat pythonw.exe cu trong Task Manager roi chay lai).
+
+--------------------------------------------------------
+GHI CHU TINH NANG GIONG NOI
+--------------------------------------------------------
+- Nghe/doc bang giong noi (Web Speech) chay tren Chrome/Edge.
+- Tinh nang "hoi Suri" va "chon giai tri bang giong noi" can cong cu dong "claude"
+  cai san tren may. Neu may dich khong co, ung dung VAN CHAY binh thuong,
+  chi rieng phan chon-bang-giong-noi do se bao loi nhe -> dung tay chon thay the.
+
+--------------------------------------------------------
+DU LIEU
+--------------------------------------------------------
+- Toan bo du lieu (mon hoc, thoi khoa bieu, kho giai tri, anh tai len, tien do)
+  nam trong thu muc "data". Muon sao luu/chuyen may: chep ca thu muc "data".
+========================================================

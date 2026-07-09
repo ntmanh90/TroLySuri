@@ -1,14 +1,13 @@
-const SUBJECT_ICON = { toan: "➗", tieng_viet: "📖", tieng_anh: "🔤", ky_nang: "🤝" };
-const SUBJECT_LABEL = { toan: "Toán", tieng_viet: "Tiếng Việt", tieng_anh: "Tiếng Anh", ky_nang: "Kỹ năng" };
-
 function meta(step) {
-  // Ưu tiên tên bước từ backend (step.label) nếu có; icon vẫn suy từ type/subject
+  // Ưu tiên tên bước từ backend (step.label) nếu có; icon suy từ type
   const m = (() => {
     switch (step.type) {
       case "lesson":
-        return { icon: SUBJECT_ICON[step.subject] || "📚", label: SUBJECT_LABEL[step.subject] || "Bài học" };
+        return { icon: "📚", label: "Bài học" };
+      case "exercise":
+        return { icon: "📝", label: "Bài tập" };
       case "homework":
-        return { icon: "✏️", label: "Bài tập" };
+        return { icon: "✏️", label: "Làm bài" };
       case "break":
         return { icon: "☕", label: "Nghỉ" };
       case "entertainment":

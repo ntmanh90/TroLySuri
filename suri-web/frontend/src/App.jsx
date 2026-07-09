@@ -8,9 +8,9 @@ export default function App() {
   return (
     <div className="app-container">
       <Routes>
-        <Route path="/" element={<DashboardPage />} />
+        <Route path="/" element={<ChildFlowPage />} />
         <Route path="/admin" element={<AdminPage />} />
-        <Route path="/:child" element={<ChildFlowPage />} />
+        <Route path="/tong-quan" element={<DashboardPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

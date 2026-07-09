@@ -116,6 +116,50 @@ _LEVEL_DESC = {
 }
 
 
+REMINDER_PROMPT_TEMPLATE = """Bạn là Suri, trợ lý giọng nói thân thiện cho bé {ten} (5–12 tuổi).
+Viết MỘT lời nhắc ngắn (1–2 câu), tiếng Việt, ấm áp, dễ thương, phù hợp trẻ em.
+
+Ngữ cảnh:
+- Bé: {ten}
+- Buổi học: {buoi}{mon_clause}
+- Tình huống: {situation}
+- Giọng cần dùng: {tone}
+
+Yêu cầu:
+- Xưng "con" với bé, không cứng nhắc, không doạ nạt thái quá.
+- Không lặp máy móc; nói tự nhiên như người thân nhắc.
+- Tối đa 2 câu.
+
+Chỉ trả về DUY NHẤT một JSON hợp lệ: {{"text": "lời nhắc cho bé"}}
+Không thêm bất kỳ chữ nào khác."""
+
+_TONE_DESC = {
+    "gentle": "NHẸ NHÀNG, vui vẻ, khích lệ",
+    "firm": "RÕ RÀNG, dứt khoát nhưng vẫn thương",
+    "urgent": "NGHIÊM, khẩn trương nhưng vẫn yêu thương; có thể nhắc rằng sắp báo cho bố/mẹ",
+}
+
+
+def generate_reminder(ctx: dict) -> str | None:
+    """Sinh một câu nhắc động theo ngữ cảnh + giọng (level). Trả str hoặc None nếu lỗi.
+
+    ctx: {ten, buoi, mon, situation, level}. Degrade an toàn (không raise).
+    """
+    mon = (ctx.get("mon") or "").strip()
+    prompt = REMINDER_PROMPT_TEMPLATE.format(
+        ten=ctx.get("ten", "con"),
+        buoi=ctx.get("buoi", "buổi học"),
+        mon_clause=f", môn {mon}" if mon else "",
+        situation=ctx.get("situation", "đã tới giờ học mà bé chưa bắt đầu"),
+        tone=_TONE_DESC.get(ctx.get("level", "gentle"), _TONE_DESC["gentle"]),
+    )
+    parsed = _run_claude(prompt)
+    if not parsed:
+        return None
+    text = (parsed.get("text") or "").strip()
+    return text or None
+
+
 def choose_entertainment(user_text: str, options: list[dict], level: str) -> dict:
     """Map câu nói của bé → lựa chọn trong danh sách đánh số.
 

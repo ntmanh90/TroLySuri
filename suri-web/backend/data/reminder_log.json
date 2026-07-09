@@ -10,7 +10,9 @@
     "khoi:afternoon:prepare": 3,
     "khoa:afternoon:prepare": 2,
     "khoi:afternoon:not_started": 3,
-    "khoa:afternoon:not_started": 3
+    "khoa:afternoon:not_started": 3,
+    "be:evening:not_started": 1,
+    "be:evening:overtime": 3
   },
   "escalated": {
     "khoi:morning:not_started": true,
@@ -18,7 +20,8 @@
     "khoi:morning:overtime": true,
     "khoa:morning:overtime": true,
     "khoi:afternoon:not_started": true,
-    "khoa:afternoon:not_started": true
+    "khoa:afternoon:not_started": true,
+    "be:evening:overtime": true
   },
   "entries": [
     {
@@ -360,6 +363,76 @@
       "case_label": "Đã báo bố",
       "count": null,
       "message": "Đã báo bố: Khoa chưa bắt đầu học (đã nhắc đủ số lần)."
+    },
+    {
+      "time": "20:41",
+      "child": "be",
+      "child_label": "bé",
+      "session": "evening",
+      "case": "not_started",
+      "case_label": "Chưa học",
+      "count": 1,
+      "message": "bé ơi, Đến giờ học buổi tối rồi mà con chưa học, mình vào học nào!"
+    },
+    {
+      "time": "20:42",
+      "child": "be",
+      "child_label": "bé",
+      "session": "evening",
+      "case": "acknowledged",
+      "case_label": "Bé đã xác nhận",
+      "count": null,
+      "message": "bé đã xác nhận, hoãn 10 phút."
+    },
+    {
+      "time": "22:41",
+      "child": "be",
+      "child_label": "bé",
+      "session": "evening",
+      "case": "overtime",
+      "case_label": "Quá giờ chưa xong",
+      "count": 1,
+      "message": "bé ơi, Quá giờ học tối rồi mà con chưa xong, cố lên nhé!"
+    },
+    {
+      "time": "22:42",
+      "child": "be",
+      "child_label": "bé",
+      "session": "evening",
+      "case": "acknowledged",
+      "case_label": "Bé đã xác nhận",
+      "count": null,
+      "message": "bé đã xác nhận, hoãn 10 phút."
+    },
+    {
+      "time": "22:52",
+      "child": "be",
+      "child_label": "bé",
+      "session": "evening",
+      "case": "overtime",
+      "case_label": "Quá giờ chưa xong",
+      "count": 2,
+      "message": "bé ơi, Quá giờ học tối rồi mà con chưa xong, cố lên nhé!"
+    },
+    {
+      "time": "22:57",
+      "child": "be",
+      "child_label": "bé",
+      "session": "evening",
+      "case": "overtime",
+      "case_label": "Quá giờ chưa xong",
+      "count": 3,
+      "message": "bé ơi, Quá giờ học tối rồi mà con chưa xong, cố lên nhé!"
+    },
+    {
+      "time": "22:57",
+      "child": "be",
+      "child_label": "bé",
+      "session": "evening",
+      "case": "escalated",
+      "case_label": "Đã báo bố",
+      "count": null,
+      "message": "Đã báo bố: bé chưa học xong (đã nhắc đủ số lần)."
     }
   ]
 }

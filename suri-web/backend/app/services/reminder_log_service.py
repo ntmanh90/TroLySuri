@@ -8,13 +8,18 @@ from datetime import date, datetime
 from pathlib import Path
 
 from app.logger import get_logger
+from app.services import session_service as ss
 
 log = get_logger()
 
 DATA_DIR = Path(__file__).parent.parent.parent / "data"
 LOG_FILE = DATA_DIR / "reminder_log.json"
 
-CHILD_LABEL = {"khoi": "Khôi", "khoa": "Khoa"}
+
+def child_label(child: str) -> str:
+    return ss.get_learner().get("name", child)
+
+
 CASE_LABEL = {
     "prepare": "Sắp đến giờ học",
     "not_started": "Chưa học",
@@ -22,6 +27,13 @@ CASE_LABEL = {
     "acknowledged": "Bé đã xác nhận",
     "escalated": "Đã báo bố",
 }
+
+
+def _case_label(case: str) -> str:
+    # Case cấp bước có dạng "step{idx}" → nhãn chung.
+    if case.startswith("step"):
+        return "Quá giờ ở bước"
+    return CASE_LABEL.get(case, case)
 
 
 def _today() -> str:
@@ -65,10 +77,10 @@ def _append_entry(data: dict, child: str, session: str, case: str, message: str,
     data["entries"].append({
         "time": datetime.now().strftime("%H:%M"),
         "child": child,
-        "child_label": CHILD_LABEL.get(child, child),
+        "child_label": child_label(child),
         "session": session,
         "case": case,
-        "case_label": CASE_LABEL.get(case, case),
+        "case_label": _case_label(case),
         "count": count_val,
         "message": message,
     })

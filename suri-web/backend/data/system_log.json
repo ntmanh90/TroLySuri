@@ -1,0 +1,106 @@
+{
+  "date": "2026-07-09",
+  "counts": {
+    "info": 10,
+    "warning": 6,
+    "error": 0
+  },
+  "entries": [
+    {
+      "time": "08:38:59",
+      "level": "info",
+      "source": "startup",
+      "message": "Suri API khởi động"
+    },
+    {
+      "time": "08:38:59",
+      "level": "info",
+      "source": "heartbeat",
+      "message": "Hệ thống đang chạy bình thường (watchdog nhắc hoạt động)"
+    },
+    {
+      "time": "08:39:04",
+      "level": "warning",
+      "source": "video_service",
+      "message": "No lesson at index 0 for subject tieng_anh"
+    },
+    {
+      "time": "08:39:04",
+      "level": "warning",
+      "source": "video_service",
+      "message": "No lesson at index 0 for subject tieng_anh"
+    },
+    {
+      "time": "08:42:49",
+      "level": "warning",
+      "source": "video_service",
+      "message": "No lesson at index 0 for subject tieng_anh"
+    },
+    {
+      "time": "08:42:49",
+      "level": "warning",
+      "source": "video_service",
+      "message": "No lesson at index 0 for subject tieng_anh"
+    },
+    {
+      "time": "08:48:29",
+      "level": "info",
+      "source": "heartbeat",
+      "message": "Hệ thống đang chạy bình thường (watchdog nhắc hoạt động)"
+    },
+    {
+      "time": "08:50:38",
+      "level": "warning",
+      "source": "video_service",
+      "message": "No lesson at index 0 for subject tieng_anh"
+    },
+    {
+      "time": "08:50:38",
+      "level": "warning",
+      "source": "video_service",
+      "message": "No lesson at index 0 for subject tieng_anh"
+    },
+    {
+      "time": "08:58:30",
+      "level": "info",
+      "source": "heartbeat",
+      "message": "Hệ thống đang chạy bình thường (watchdog nhắc hoạt động)"
+    },
+    {
+      "time": "09:08:30",
+      "level": "info",
+      "source": "heartbeat",
+      "message": "Hệ thống đang chạy bình thường (watchdog nhắc hoạt động)"
+    },
+    {
+      "time": "09:15:14",
+      "level": "info",
+      "source": "email",
+      "message": "Đã gửi báo cáo học tập ngày 09/07/2026."
+    },
+    {
+      "time": "09:18:27",
+      "level": "info",
+      "source": "shutdown",
+      "message": "Suri API tắt"
+    },
+    {
+      "time": "09:18:29",
+      "level": "info",
+      "source": "startup",
+      "message": "Suri API khởi động"
+    },
+    {
+      "time": "09:18:29",
+      "level": "info",
+      "source": "heartbeat",
+      "message": "Hệ thống đang chạy bình thường (watchdog nhắc hoạt động)"
+    },
+    {
+      "time": "09:28:00",
+      "level": "info",
+      "source": "heartbeat",
+      "message": "Hệ thống đang chạy bình thường (watchdog nhắc hoạt động)"
+    }
+  ]
+}

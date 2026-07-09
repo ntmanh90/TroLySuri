@@ -17,7 +17,7 @@ _CASE_DESC = {
 
 def notify_dad(child: str, session: str, case: str, message: str):
     """STUB: báo cho bố. Chưa gửi tin thật, chỉ log + ghi nhật ký."""
-    ten = rl.CHILD_LABEL.get(child, child)
+    ten = rl.child_label(child)
     desc = _CASE_DESC.get(case, case)
     note = f"Đã báo bố: {ten} {desc} (đã nhắc đủ số lần)."
     log.info(f"   -> [messaging stub] {note}")

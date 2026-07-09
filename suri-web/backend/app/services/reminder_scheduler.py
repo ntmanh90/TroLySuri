@@ -15,16 +15,25 @@ from app.services import session_service as ss
 from app.services import reminder_service as rs
 from app.services import reminder_log_service as rl
 from app.services import messaging_service
+from app.services import system_log_service as slog
+from app.services import reminder_phrase
+from app.services import email_service
 
 log = get_logger()
 
 POLL_SECONDS = 30
-ESCALATE_CASES = {"not_started", "overtime"}
+HEARTBEAT_EVERY_TICKS = 20  # ~10 phút (20 × 30s): nhịp tim cho biết tác vụ nền còn sống
+
+
+def _should_escalate(case: str) -> bool:
+    """Báo bố khi: tới giờ chưa học, hoặc cà kê quá lâu ở một bước."""
+    return case == "not_started" or case.startswith("step")
 
 # (child, session, case) -> mốc thời gian
 _last_fired: dict[tuple[str, str, str], datetime] = {}
 _snooze_until: dict[tuple[str, str, str], datetime] = {}
 _state_date: date | None = None
+_report_sent_date: date | None = None  # ngày đã gửi báo cáo học tập (tránh gửi trùng)
 
 
 def _reset_if_new_day(today: date):
@@ -37,12 +46,11 @@ def _reset_if_new_day(today: date):
 
 def acknowledge(child: str, session: str, case: str):
     """Bé bấm xác nhận → tạm hoãn lần nhắc kế tiếp của tình huống này."""
-    cfg = rs.get_config().get("sessions", {}).get(session, {})
-    snooze = int(cfg.get("snooze_minutes", 10) or 10)
+    snooze = rs.snooze_minutes(session)
     now = datetime.now()
     _snooze_until[(child, session, case)] = now + timedelta(minutes=snooze)
     rl.record_note(child, session, "acknowledged",
-                   f"{rl.CHILD_LABEL.get(child, child)} đã xác nhận, hoãn {snooze} phút.")
+                   f"{rl.child_label(child)} đã xác nhận, hoãn {snooze} phút.")
     log.info(f"   -> Ack: {child}/{session}/{case}, hoan {snooze} phut.")
 
 
@@ -58,11 +66,17 @@ def active_for(child: str, now: datetime | None = None):
     if not due:
         return None
     session, case = due["session"], due["case"]
-    if rl.count(child, session, case) >= due["max_reminders"]:
+    cnt = rl.count(child, session, case)
+    if cnt >= due["max_reminders"]:
         return None  # hết số lần nhắc → đã/đang leo thang báo bố, thôi hiện
     snooze_until = _snooze_until.get((child, session, case))
     if snooze_until is not None and snooze_until > now:
         return None  # bé vừa bấm "Tắt lời nhắc" → đang trong thời gian hoãn
+    # Câu động + leo thang giọng (chỉ đọc cache, KHÔNG gọi AI ở đây để trang bé luôn nhanh)
+    if rs.ai_enabled(session):
+        level = reminder_phrase.tone_for(cnt, due["max_reminders"])
+        due["level"] = level
+        due["message"] = reminder_phrase.build(child, due, level, allow_generate=False)
     return due
 
 
@@ -81,7 +95,7 @@ async def tick():
 
         if cnt >= max_n:
             # Hết số lần nhắc: leo thang báo bố (chỉ not_started/overtime), một lần
-            if case in ESCALATE_CASES and not rl.is_escalated(child, session, case):
+            if _should_escalate(case) and not rl.is_escalated(child, session, case):
                 messaging_service.notify_dad(child, session, case, due["message"])
                 rl.mark_escalated(child, session, case)
             continue
@@ -98,20 +112,52 @@ async def tick():
         if now < ready_at:
             continue
 
+        # Sinh câu động (AI) ở nền — chạy trong thread để KHÔNG chặn event loop.
+        if rs.ai_enabled(session):
+            level = reminder_phrase.tone_for(cnt, max_n)
+            due["message"] = await asyncio.to_thread(
+                reminder_phrase.build, child, due, level, True
+            )
+
         # Ghi nhật ký mỗi lần đến hạn (trang của bé tự hiện lời nhắc qua active_for).
         rl.record(child, session, case, due["message"])
         _last_fired[key] = now
 
 
+async def _maybe_send_daily_report(now: datetime):
+    """Cuối ngày (>= SURI_REPORT_HOUR) gửi báo cáo học tập cho CHÍNH ngày hôm nay,
+    mỗi ngày đúng một lần. Gửi trong thread để không chặn event loop (smtplib chặn)."""
+    global _report_sent_date
+    if not email_service.is_configured():
+        return
+    today = now.date()
+    if _report_sent_date == today:
+        return
+    if now.hour < email_service.report_hour():
+        return
+    _report_sent_date = today  # đặt trước để lỗi cũng không gửi lại dồn dập trong ngày
+    try:
+        await asyncio.to_thread(email_service.send_daily_report, today.isoformat())
+    except Exception as e:
+        log.error(f"Gui bao cao hoc tap loi: {e}")
+        slog.error("email", f"Gửi báo cáo học tập lỗi: {e}")
+
+
 async def run_loop():
     log.info("Reminder watchdog: bat dau (poll moi %ds)." % POLL_SECONDS)
+    slog.info("heartbeat", "Hệ thống đang chạy bình thường (watchdog nhắc hoạt động)")
+    ticks = 0
     while True:
         try:
             await tick()
+            await _maybe_send_daily_report(datetime.now())
         except asyncio.CancelledError:
             raise
         except Exception as e:
             log.error(f"Reminder watchdog loi tick: {e}")
+        ticks += 1
+        if ticks % HEARTBEAT_EVERY_TICKS == 0:
+            slog.info("heartbeat", "Hệ thống đang chạy bình thường (watchdog nhắc hoạt động)")
         await asyncio.sleep(POLL_SECONDS)
 
 

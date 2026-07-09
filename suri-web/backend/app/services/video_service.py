@@ -1,79 +1,34 @@
+"""Chuyển một bài giảng (subjects_service) tại vị trí index → dict video cho frontend,
+và lấy danh sách bài tập của bài (cho bước 'exercise')."""
 from app.logger import get_logger
-from app.services import csv_loader
+from app.services import subjects_service as subs
 
 log = get_logger()
 
 
-def _topic_to_video_dict(topic: dict, index: int, total: int) -> dict:
-    topic_id = topic.get("topic_id", "")
-    topic_name = topic.get("topic_name", "")
-    learning_goal = topic.get("learning_goal", "")
-
-    # Ưu tiên: direct_video_url → playlist_video_url → playlist_url
-    video_url = (
-        topic.get("direct_video_url", "")
-        or topic.get("playlist_video_url", "")
-        or topic.get("playlist_url", "")
-    )
-    video_id = _extract_video_id(video_url) if video_url else None
-
-    # Playlist embed URL (dành cho ky_nang và các playlist)
-    playlist_id = topic.get("playlist_id", "")
-    embed_url = None
-    if playlist_id and not video_id:
-        embed_url = f"https://www.youtube.com/embed/videoseries?list={playlist_id}&autoplay=1"
-
+def _lesson_to_video_dict(lesson: dict, index: int, total: int) -> dict:
+    youtube_id = lesson.get("youtube_id", "") or None
+    embed_url = f"https://www.youtube.com/embed/{youtube_id}?autoplay=1" if youtube_id else None
     return {
-        "topic_id": topic_id,
-        "topic_name": topic_name,
-        "learning_goal": learning_goal,
-        "video_url": video_url,
-        "video_id": video_id,
+        "topic_id": lesson.get("id", ""),
+        "topic_name": lesson.get("title", ""),
+        "learning_goal": lesson.get("goal", ""),
+        "video_url": lesson.get("url", ""),
+        "video_id": youtube_id,
         "embed_url": embed_url,
         "index": index,
         "total": total,
     }
 
 
-def get_lesson_video(child: str, subject: str, topic_id: str) -> dict | None:
-    topic = csv_loader.get_topic_by_id(child, subject, topic_id)
-    if not topic:
-        log.warning(f"Topic not found: {child}/{subject}/{topic_id}")
-        return None
-    total = len(csv_loader.get_topics(child, subject))
-    index = next(
-        (i for i, t in enumerate(csv_loader.get_topics(child, subject)) if t.get("topic_id") == topic_id),
-        0,
-    )
-    return _topic_to_video_dict(topic, index, total)
-
-
 def get_current_topic_video(child: str, subject: str, index: int) -> dict | None:
-    topic = csv_loader.get_topic_at_index(child, subject, index)
-    if not topic:
-        log.warning(f"No topic at index {index} for {child}/{subject}")
+    lessons = subs.get_lessons(subject)
+    if not (0 <= index < len(lessons)):
+        log.warning(f"No lesson at index {index} for subject {subject}")
         return None
-    total = len(csv_loader.get_topics(child, subject))
-    return _topic_to_video_dict(topic, index, total)
+    return _lesson_to_video_dict(lessons[index], index, len(lessons))
 
 
-def _extract_video_id(url: str) -> str | None:
-    if not url:
-        return None
-    # youtu.be/ID
-    if "youtu.be/" in url:
-        part = url.split("youtu.be/")[-1]
-        return part.split("?")[0].split("&")[0]
-    # youtube.com/watch?v=ID
-    if "v=" in url:
-        part = url.split("v=")[-1]
-        return part.split("&")[0].split("?")[0]
-    # youtube.com/embed/ID
-    if "embed/" in url:
-        part = url.split("embed/")[-1]
-        return part.split("?")[0]
-    # youtube.com/shorts/ID
-    if "shorts/" in url:
-        part = url.split("shorts/")[-1]
-        return part.split("?")[0]
-    return None
+def get_lesson_exercises(subject: str, index: int) -> list[dict]:
+    """Bài tập của bài hôm nay (tại index) — cho bước 'exercise'."""
+    return subs.get_lesson_exercises(subject, index)
