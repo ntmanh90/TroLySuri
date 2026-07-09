@@ -1,9 +1,0 @@
-﻿file_name,child,grade,subject,row_count,coverage
-tuan-khoi-toan-1-day-du.csv,Tuấn Khôi,1,Toán,35,Đầy đủ 35 bài chính
-tuan-khoi-tieng-viet-1-day-du.csv,Tuấn Khôi,1,Tiếng Việt,126,124 mục có dữ liệu từ danh mục + 2 vị trí playlist chờ đồng bộ
-tuan-khoi-tieng-anh-1-day-du.csv,Tuấn Khôi,1,Tiếng Anh,35,Đầy đủ 35 bài chính
-tuan-khoa-toan-2-day-du.csv,Tuấn Khoa,2,Toán,70,Đầy đủ 70 bài chính
-tuan-khoa-tieng-viet-2-day-du.csv,Tuấn Khoa,2,Tiếng Việt,70,Đầy đủ 70 bài chính
-tuan-khoa-tieng-anh-2-day-du.csv,Tuấn Khoa,2,Tiếng Anh,35,Đầy đủ 35 bài chính
-ky-nang-giao-tiep-chung-raw-179.csv,Dùng chung,1-2,Kỹ năng giao tiếp,179,Đủ 179 vị trí playlist; tiêu đề cần đồng bộ YouTube API
-ky-nang-giao-tiep-danh-sach-da-xac-minh.csv,Dùng chung,1-2,Kỹ năng giao tiếp,11,Danh sách video đã xác minh bổ sung
